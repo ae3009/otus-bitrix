@@ -1,0 +1,9 @@
+# Не храним папку Bitrix в GIT
+/bitrix/*
+# But not the templates and non bitrix components
+!/bitrix/templates
+!/bitrix/components
+/bitrix/components/bitrix
+
+# Хранить Upload тоже нет смысла
+/upload/
