@@ -8,3 +8,4 @@
 # Хранить Upload тоже нет смысла
 /upload/
 /vendor/
+/homeworks/
