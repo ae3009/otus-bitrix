@@ -1,3 +1,5 @@
+import 'ui.icon-set.outline';
+
 import './css/variables.css';
 import './css/menu-items-body.css';
 import './css/menu-items-footer.css';
@@ -24,9 +26,7 @@ import './css/menu-item-beta.css';
 import './css/menu-item-warning-state.css';
 import './css/menu-draggable-wrap.css';
 import './css/menu-popup-form.css';
-import './css/select-preset-popup.css';
 import './css/menu-popup.css';
 import './css/menu-btn-arrow-up.css';
 import './css/menu-marta.css';
 import './css/group-panel.css';
-import './css/ai-assistant.css';

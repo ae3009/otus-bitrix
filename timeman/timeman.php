@@ -6,7 +6,19 @@ IncludeModuleLangFile($_SERVER["DOCUMENT_ROOT"]."/bitrix/modules/intranet/public
 
 $APPLICATION->SetTitle(GetMessage("COMPANY_TITLE"));
 ?> <?
-if (\Bitrix\Main\Loader::includeModule('timeman'))
+if (!\Bitrix\Intranet\Settings\Tools\ToolsManager::getInstance()->checkAvailabilityByToolId('worktime'))
+{
+	$APPLICATION->IncludeComponent(
+		'bitrix:intranet.settings.tool.stub',
+		'',
+		[
+			'LIMIT_CODE' => 'limit_office_worktime_off',
+			'MODULE' => 'timeman',
+			'SOURCE' => 'worktime_grid',
+		],
+	);
+}
+elseif (\Bitrix\Main\Loader::includeModule('timeman'))
 {
 	$APPLICATION->IncludeComponent(
 		"bitrix:ui.sidepanel.wrapper",

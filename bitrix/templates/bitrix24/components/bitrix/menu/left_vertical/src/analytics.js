@@ -1,16 +1,17 @@
-import { sendData } from 'ui.analytics';
+import { Runtime } from 'main.core';
 
 export class Analytics
 {
 	#isAdmin: boolean;
 
-	constructor(isAdmin: boolean) {
+	constructor(isAdmin: boolean)
+	{
 		this.#isAdmin = isAdmin ? AnalyticUserRole.ADMIN : AnalyticUserRole.NOT_ADMIN;
 	}
 
 	sendSetCustomPreset()
 	{
-		sendData({
+		this.#sendData({
 			tool: AnalyticTool,
 			category: AnalyticCategory.MENU,
 			event: AnalyticEvent.SET,
@@ -22,7 +23,7 @@ export class Analytics
 
 	sendSetPreset(presetId: string, isPersonal: boolean, action)
 	{
-		sendData({
+		this.#sendData({
 			type: presetId,
 			event: isPersonal ? AnalyticEvent.CHANGE : AnalyticEvent.SELECT,
 			tool: AnalyticTool,
@@ -35,12 +36,63 @@ export class Analytics
 
 	sendClose()
 	{
-		sendData({
+		this.#sendData({
 			event: AnalyticEvent.SHOW,
 			tool: AnalyticTool,
 			category: AnalyticCategory.TOOL,
 			c_section: AnalyticSection.POPUP,
 		});
+	}
+
+	sendMainToolPickerShown(openingReason: string): void
+	{
+		this.#sendData({
+			event: AnalyticEvent.SHOW,
+			tool: AnalyticTool,
+			category: AnalyticCategory.TOOL,
+			c_section: openingReason === 'auto' ? AnalyticSection.POPUP : AnalyticSection.MENU,
+			p1: this.#isAdmin,
+			p3: `openingReason_${openingReason}`,
+		});
+	}
+
+	sendMainToolPickerApplied(presetId: string, applyForAll: boolean, openingReason: string): void
+	{
+		this.#sendData({
+			type: presetId,
+			event: applyForAll ? AnalyticEvent.SELECT : AnalyticEvent.CHANGE,
+			tool: AnalyticTool,
+			category: applyForAll ? AnalyticCategory.TOOL : AnalyticCategory.MENU,
+			c_section: openingReason === 'auto' ? AnalyticSection.POPUP : AnalyticSection.MENU,
+			c_element: AnalyticActions.CONFIRM,
+			p1: this.#isAdmin,
+			p2: applyForAll ? 'scope_global' : 'scope_personal',
+			p3: `openingReason_${openingReason}`,
+		});
+	}
+
+	sendMainToolPickerClosed(openingReason: string): void
+	{
+		this.#sendData({
+			event: openingReason === 'auto' ? AnalyticEvent.SELECT : AnalyticEvent.CHANGE,
+			tool: AnalyticTool,
+			category: openingReason === 'auto' ? AnalyticCategory.TOOL : AnalyticCategory.MENU,
+			c_section: openingReason === 'auto' ? AnalyticSection.POPUP : AnalyticSection.MENU,
+			c_element: AnalyticActions.CLOSE,
+			p1: this.#isAdmin,
+			p3: `openingReason_${openingReason}`,
+		});
+	}
+
+	#sendData(data: any): void
+	{
+		Runtime.loadExtension('ui.analytics')
+			.then((exports) => {
+				exports.sendData(data);
+			})
+			.catch((err) => {
+				console.error(err);
+			});
 	}
 }
 

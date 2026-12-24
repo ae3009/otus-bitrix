@@ -60,11 +60,11 @@ foreach ($arResult['TASKS']['RUNNING'] as $task)
 					?>
 					<a href="javascript:void(0)" data-task="<?=$props?>" onclick="return BX.BizProcMobile.doTask(JSON.parse(this.getAttribute('data-task')), BX.BizProcMobile.loadLogMessageCallback, true)" class="webform-small-button bp-small-button webform-small-button-<?=$class?> mobile-small-button-<?=$class?>">
 						<span class="bp-button-icon"></span>
-						<span class="bp-button-text"><?=$control['TEXT']?></span>
+						<span class="bp-button-text"><?=\Bitrix\Bizproc\UI\Helpers\TaskTextDecoder::toHtml($control['TEXT'])?></span>
 					</a>
 				<?endforeach;
 			else:?>
-				<a href="/mobile/bp/detail.php?task_id=<?=$task['ID']?>" onclick="return BX.BizProcMobile.openTaskPage(<?=(int)$task['ID']?>)" class="webform-small-button bp-small-button webform-small-button-blue">
+				<a href="#" onclick="return BX.BizProcMobile.openTaskPage(<?=(int)$task['ID']?>)" class="webform-small-button bp-small-button webform-small-button-blue">
 					<span class="bp-button-text"><?=GetMessage("BPATL_BEGIN")?></span>
 				</a>
 			<?endif?>

@@ -1,13 +1,18 @@
-import { Type, Reflection, Runtime, Dom, Browser } from 'main.core';
+import { Type, Reflection, Runtime, Dom, Browser, ready } from 'main.core';
 import { EventEmitter, type BaseEvent } from 'main.core.events';
+
 import { ChatMenu } from './chat-menu';
 import { Composite } from './composite';
 import { LeftMenu } from './left-menu';
-import { RightBar } from './right-bar';
+import { RightBar, type BackgroundStyle } from './right-bar';
 import { Header } from './header/header';
 import { Footer } from './footer';
 import { GoTopButton } from './go-top-button';
 import { CollaborationMenu } from './collaboration-menu';
+import { RightPanel } from './right-panel';
+import { RightPanelAiChat } from './right-panel-ai-chat';
+import { RightSidebar } from './right-sidebar';
+import { SkipToContent } from 'intranet.skip-to-content';
 
 export class SiteTemplate
 {
@@ -19,6 +24,10 @@ export class SiteTemplate
 	#chatMenu: ChatMenu | null = null;
 	#goTopButton: GoTopButton | null = null;
 	#collaborationMenu: CollaborationMenu | null = null;
+	#rightPanel: RightPanel | null = null;
+	#rightPanelAiChat: RightPanelAiChat | null = null;
+	#rightSidebar: RightSidebar | null = null;
+	#skipToContent: SkipToContent | null = null;
 
 	constructor()
 	{
@@ -28,6 +37,7 @@ export class SiteTemplate
 		this.#patchRestAPI();
 		this.#patchJSClock();
 
+		this.#skipToContent = new SkipToContent();
 		this.#goTopButton = new GoTopButton();
 		this.#leftMenu = new LeftMenu();
 		this.#rightBar = new RightBar({
@@ -38,6 +48,11 @@ export class SiteTemplate
 		this.#composite = new Composite();
 		this.#chatMenu = new ChatMenu();
 		this.#collaborationMenu = new CollaborationMenu();
+		this.#rightPanel = new RightPanel();
+		this.#rightPanelAiChat = new RightPanelAiChat(this.#rightPanel, this.#rightBar, this);
+		this.#rightSidebar = new RightSidebar(this.#rightPanel, this.#rightBar);
+
+		ready(() => this.#skipToContent.render());
 
 		this.#applyUserAgentRules();
 	}
@@ -75,6 +90,21 @@ export class SiteTemplate
 	getCollaborationMenu(): CollaborationMenu
 	{
 		return this.#collaborationMenu;
+	}
+
+	getRightPanel(): RightPanel
+	{
+		return this.#rightPanel;
+	}
+
+	getRightPanelAiChat(): RightPanelAiChat
+	{
+		return this.#rightPanelAiChat;
+	}
+
+	getRightSidebar(): RightSidebar
+	{
+		return this.#rightSidebar;
 	}
 
 	enterFullscreen(): void
@@ -144,6 +174,31 @@ export class SiteTemplate
 	isFullscreen(): boolean
 	{
 		return Dom.hasClass(document.body, 'air-fullscreen-mode');
+	}
+
+	setAvatarBlockBackground(background: BackgroundStyle): void
+	{
+		// hack for chat.js #showSidebar()
+		this.getRightSidebar().toggleContext();
+
+		Dom.style(document.getElementById('avatar-area'), {
+			backgroundImage: background?.backgroundImage ?? null,
+			backgroundColor: background?.backgroundColor ?? null,
+			backgroundPosition: background?.backgroundPosition ?? null,
+			backgroundRepeat: background?.backgroundRepeat ?? null,
+			backgroundSize: background?.backgroundSize ?? null,
+		});
+	}
+
+	resetAvatarBlockBackground(): void
+	{
+		Dom.style(document.getElementById('avatar-area'), {
+			backgroundImage: null,
+			backgroundColor: null,
+			backgroundPosition: null,
+			backgroundRepeat: null,
+			backgroundSize: null,
+		});
 	}
 
 	#supportViewTransition(): boolean

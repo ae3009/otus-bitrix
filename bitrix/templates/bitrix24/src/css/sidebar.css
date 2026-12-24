@@ -421,7 +421,7 @@
 	display: -webkit-box;
 	-webkit-line-clamp: 2;
 	-webkit-box-orient: vertical;
-	word-break: break-all;
+	word-break: break-word;
 }
 
 .sidebar-user-avatar {
@@ -571,6 +571,10 @@
 .today-birth .user-birth-date {
 	color: #10B96A;
 	font-weight: var(--ui-font-weight-medium);
+}
+
+:root.--ui-context-high-contrast .today-birth .user-birth-date {
+	color: var(--ui-color-accent-main-success);
 }
 
 .user-post-name {

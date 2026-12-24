@@ -17,6 +17,7 @@ $APPLICATION->IncludeComponent(
 		'PATH_TO_VIDEO_CALL' => SITE_DIR.'company/personal/video/#USER_ID#/',
 		'STRUCTURE_FILTER' => 'structure',
 		'NUM_USERS' => '25',
+		'DATE_INTERVAL' => '30',
 		'AJAX_MODE' => 'N',
 		'AJAX_OPTION_SHADOW' => 'Y',
 		'AJAX_OPTION_JUMP' => 'N',

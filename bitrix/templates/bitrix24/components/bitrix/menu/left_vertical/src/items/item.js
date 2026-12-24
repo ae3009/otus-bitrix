@@ -1,9 +1,9 @@
 import { Event, Uri, Type, Loc, Text, Tag, Dom } from 'main.core';
-import {EventEmitter} from 'main.core.events';
-import {PopupManager, Menu, MenuItem} from 'main.popup';
-import Options from "../options";
-import Utils from "../utils";
-import {SaveButton, CancelButton} from 'ui.buttons';
+import { EventEmitter } from 'main.core.events';
+import { PopupManager } from 'main.popup';
+import Options from '../options';
+import Utils from '../utils';
+import { SaveButton, CancelButton } from 'ui.buttons';
 import { Counter } from 'ui.cnt';
 
 export default class Item
@@ -13,6 +13,7 @@ export default class Item
 	parentContainer: Element;
 	container: Element;
 	links = [];
+	counterValues: ?Map = null;
 	isDraggable = true;
 	storage: Array = [];
 
@@ -60,6 +61,27 @@ export default class Item
 	init()
 	{
 		this.links = [];
+		this.counterValues = null;
+		if (Type.isStringFilled(this.container.dataset.counterValues))
+		{
+			try
+			{
+				const counterValues = JSON.parse(this.container.dataset.counterValues);
+				if (Type.isPlainObject(counterValues))
+				{
+					this.counterValues = new Map(
+						Object.entries(counterValues).map(([counterId, counterValue]) => [
+							counterId === '**' ? 'live-feed' : counterId,
+							parseInt(counterValue, 10) || 0,
+						]),
+					);
+				}
+			}
+			catch
+			{
+				this.counterValues = null;
+			}
+		}
 		if (
 			this.container.hasAttribute('data-link')
 			&& Type.isStringFilled(this.container.getAttribute("data-link"))
@@ -160,9 +182,31 @@ export default class Item
 		}
 	}
 
-	getCounterValue(): ?number
+	hasCounterId(counterId: string): boolean
 	{
-		const counter = Counter.initFromCounterNode(this.container.querySelector(`.${Counter.BaseClassname}`));
+		if (this.counterValues !== null)
+		{
+			return this.counterValues.has(counterId);
+		}
+
+		const counter = this.getCounter();
+
+		return Boolean(counter && counter.getId().includes(counterId));
+	}
+
+	getCounter(): ?Counter
+	{
+		return Counter.initFromCounterNode(this.container.querySelector(`.${Counter.BaseClassname}`));
+	}
+
+	getCounterValue(counterId: ?string = null): ?number
+	{
+		if (this.counterValues !== null && Type.isStringFilled(counterId))
+		{
+			return this.counterValues.get(counterId) ?? null;
+		}
+
+		const counter = this.getCounter();
 
 		if (!counter)
 		{
@@ -172,9 +216,9 @@ export default class Item
 		return counter.getRealValue();
 	}
 
-	updateCounter(counterValue: number): { oldValue: number, newValue: number }
+	updateCounter(counterValue: number, counterId: ?string = null): { oldValue: number, newValue: number }
 	{
-		const counter = Counter.initFromCounterNode(this.container.querySelector(`.${Counter.BaseClassname}`));
+		const counter = this.getCounter();
 
 		if (!counter)
 		{
@@ -182,6 +226,17 @@ export default class Item
 		}
 
 		const oldValue = counter.getRealValue() || 0;
+		if (this.counterValues !== null && Type.isStringFilled(counterId) && this.counterValues.has(counterId))
+		{
+			this.counterValues.set(counterId, parseInt(counterValue, 10) || 0);
+			const serializedCounterValues = {};
+			counterValue = 0;
+			this.counterValues.forEach((value, id) => {
+				serializedCounterValues[id] = value;
+				counterValue += value;
+			});
+			this.container.dataset.counterValues = JSON.stringify(serializedCounterValues);
+		}
 
 		counter.update(parseInt(counterValue, 10));
 
@@ -192,6 +247,12 @@ export default class Item
 		else
 		{
 			Dom.removeClass(this.container, 'menu-item-with-index');
+		}
+
+		const linkNode = this.container.querySelector('.menu-item-link');
+		if (linkNode)
+		{
+			Dom.attr(linkNode, 'aria-label', this.constructor.getItemAriaLabel(this.getName(), counterValue));
 		}
 
 		return {
@@ -208,15 +269,20 @@ export default class Item
 	showWarning(title, events)
 	{
 		this.removeWarning();
-		const link = this.container.querySelector("a.menu-item-link");
+		const link = this.container.querySelector(".menu-item-link");
 		if (!link)
 		{
 			return
 		}
 		title = title ? Text.encode(title) : '';
-		const node = Tag.render`<a class="menu-post-warn-icon" title="${title}"></a>`;
+		const node = Tag.render`<span class="menu-post-warn-icon" role="img" title="${title}" aria-label="${title}"></span>`;
 		if (events)
 		{
+			if (Type.isFunction(events.click))
+			{
+				Dom.attr(node, 'data-slider-ignore-autobinding', '');
+			}
+
 			Object.keys(events).forEach((key) => {
 				Event.bind(node, key, events[key]);
 			});
@@ -233,7 +299,7 @@ export default class Item
 		}
 		this.container.classList.remove('menu-item-warning-state');
 		let node;
-		while (node = this.container.querySelector("a.menu-post-warn-icon"))
+		while (node = this.container.querySelector(".menu-post-warn-icon"))
 		{
 			node.parentNode.removeChild(node);
 		}
@@ -317,7 +383,7 @@ export default class Item
 			node.getAttribute("data-type") === this.code;
 	}
 
-	static createNode({id, text, link, openInNewPage, counterId, counterValue, topMenuId})
+	static createNode({id, text, link, openInNewPage, counterId, counterValue, topMenuId, iconClass, bindSlider})
 	{
 		id = Text.encode(id);
 		text = Text.encode(text);
@@ -325,6 +391,13 @@ export default class Item
 		counterId = counterId ? Text.encode(counterId) : '';
 		counterValue = counterValue ? parseInt(counterValue) : 0;
 		openInNewPage = openInNewPage === 'Y' ? 'Y' : 'N';
+		bindSlider = bindSlider === 'Y' ? 'Y' : 'N';
+		iconClass = Type.isStringFilled(iconClass) ? Text.encode(iconClass) : '';
+
+		const sliderAttribute = bindSlider === 'Y' && openInNewPage !== 'Y'
+			? 'data-slider-bind="Y"'
+			: 'data-slider-ignore-autobinding="true"'
+		;
 		const counter = new Counter({
 			size: Counter.Size.SMALL,
 			style: Counter.Style.FILLED_ALERT,
@@ -333,7 +406,9 @@ export default class Item
 			id: `menu-counter-${counterId}`,
 		});
 
-		return Tag.render`<li 
+		const ariaLabel = this.getItemAriaLabel(text, counterValue);
+
+		const node = Tag.render`<li
 			id="bx_left_menu_${id}" 
 			data-status="show" 
 			data-id="${id}" 
@@ -346,13 +421,13 @@ export default class Item
 			data-delete-perm="Y" 
 			${topMenuId ? `data-top-menu-id="${Text.encode(topMenuId)}"` : ""}
 			data-new-page="${openInNewPage}" 
-			class="menu-item-block menu-item-no-icon-state">
-				<span class="menu-favorites-btn menu-favorites-draggable">
+			class="menu-item-block ${iconClass === '' ? 'menu-item-no-icon-state' : iconClass}">
+				<span class="menu-favorites-btn menu-favorites-draggable" aria-hidden="true">
 					<span class="menu-fav-draggable-icon"></span>
 				</span>
-				<a class="menu-item-link" data-slider-ignore-autobinding="true" href="${link}" target="${openInNewPage === 'Y' ? '_blank' : '_self'}">
-					<span class="menu-item-icon-box">
-						<span class="menu-item-icon">W</span>
+				<a class="menu-item-link" aria-label="${ariaLabel}" ${sliderAttribute} href="${link}" target="${openInNewPage === 'Y' ? '_blank' : '_self'}">
+					<span class="menu-item-icon-box" aria-hidden="true">
+						<span class="menu-item-icon">${iconClass === '' ? 'W' : ''}</span>
 					</span>
 					<span class="menu-item-link-text " data-role="item-text">${text}</span>
 					${counterId ? 
@@ -360,30 +435,80 @@ export default class Item
 						${counter.render()}
 					</span>` : '' }
 				</a>
-				<span data-role="item-edit-control" class="menu-fav-editable-btn menu-favorites-btn">
+				<span data-role="item-edit-control" class="menu-fav-editable-btn menu-favorites-btn" aria-hidden="true" tabindex="-1">
 					<span class="menu-favorites-btn-icon"></span>
 				</span>
 			</li>`;
+
+		if (this.code === 'standard')
+		{
+			Dom.attr(node, 'data-testid', `intranet-left-menu-favorite-${id}`);
+		}
+
+		return node;
 	}
 
-	//region Edition for siblings
+	// region Edition for siblings
 	static backendSaveItem(itemInfo): Promise
 	{
 		throw 'Function backendSaveItem must be replaced';
 	}
+
 	static popup: Popup;
-	static showUpdate(item: Item)
+
+	static showUpdate(item: Item): Promise
 	{
 		return new Promise((resolve, reject) => {
 			this.showForm(item.container, item.getEditFields(), resolve, reject);
 		});
 	}
+
+	static getItemAriaLabel(name: string, counterValue: number): string
+	{
+		if (counterValue <= 0)
+		{
+			return name;
+		}
+
+		return Loc.getMessagePlural('MENU_ITEM_ARIA', Number(counterValue), {
+			'#ITEM#': name,
+			'#COUNT#': String(counterValue),
+		});
+	}
+
+	static setFieldError(field: HTMLInputElement): void
+	{
+		Dom.addClass(field, 'menu-form-input-error');
+		Dom.attr(field, 'aria-invalid', 'true');
+
+		let errorMsg = field.parentNode.querySelector('.menu-form-error-message');
+		if (!errorMsg)
+		{
+			errorMsg = Tag.render`<span class="menu-form-error-message" id="${field.id}-error" role="alert"></span>`;
+			Dom.attr(field, 'aria-describedby', `${field.id}-error`);
+			Dom.insertAfter(errorMsg, field);
+		}
+		errorMsg.textContent = Loc.getMessage('MENU_EMPTY_FORM_ERROR');
+
+		field.focus();
+	}
+
+	static clearFieldError(field: HTMLInputElement): void
+	{
+		Dom.removeClass(field, 'menu-form-input-error');
+		Dom.attr(field, 'aria-invalid', null);
+		const errorMsg = field.parentNode.querySelector('.menu-form-error-message');
+		if (errorMsg)
+		{
+			errorMsg.textContent = '';
+		}
+	}
+
 	static checkForm(form: HTMLFormElement): boolean
 	{
 		if (String(form.elements["text"].value).trim().length <= 0)
 		{
-			form.elements["text"].classList.add('menu-form-input-error');
-			form.elements["text"].focus();
+			this.setFieldError(form.elements["text"]);
 			return false;
 		}
 		if (form.elements["link"])
@@ -391,8 +516,7 @@ export default class Item
 			if (String(form.elements["link"].value).trim().length <= 0 ||
 				Utils.refineUrl(form.elements["link"].value).length <= 0)
 			{
-				form.elements["link"].classList.add('menu-form-input-error');
-				form.elements["link"].focus();
+				this.setFieldError(form.elements["link"]);
 				return false;
 			}
 			else
@@ -434,6 +558,16 @@ export default class Item
 				}
 			})
 		;
+
+		Event.bind(form.elements['text'], 'input', () => {
+			this.clearFieldError(form.elements['text']);
+		});
+		if (form.elements['link'])
+		{
+			Event.bind(form.elements['link'], 'input', () => {
+				this.clearFieldError(form.elements['link']);
+			});
+		}
 
 		this.popup = PopupManager.create('menu-self-item-popup', bindElement, {
 			className: 'menu-self-item-popup',

@@ -14,7 +14,6 @@ body {
 	--air-admin-panel-height: 0px;
 	--air-header-height: 58px;
 	--air-right-bar-width: 70px;
-	--air-app-min-width: 1260px;
 
 	--air-sidepanel-toolbar-right: 70px;
 	--air-sidepanel-toolbar-bottom: 15px;
@@ -26,8 +25,45 @@ body {
 	--air-footer-min-height: 76px;
 	--air-topbar-height: 58px;
 
+	--air-right-panel-width: 0px;
+	--air-right-panel-expanded: 0;
+
 	margin: 0;
 	overflow-y: scroll;
+	overflow-x: hidden;
+}
+
+body.--right-panel-expanded {
+	--air-right-panel-width: 360px;
+	--air-right-panel-expanded: 1;
+
+	--air-sidepanel-toolbar-right: var(--air-sidepanel-toolbar-right-shifted);
+	--air-sidepanel-toolbar-bottom: var(--air-sidepanel-toolbar-bottom-shifted);
+}
+
+body.--right-panel-expanded.--right-panel-no-transition .root,
+body.--right-panel-expanded.--resizing .root {
+	grid-template-columns: auto minmax(0, 1fr) var(--air-right-panel-width) var(--air-right-bar-width);
+}
+
+.air-fullscreen-mode .root,
+.air-fullscreen-mode.--right-panel-expanded .root,
+.air-fullscreen-mode.im-bar-mode-off .root,
+.air-fullscreen-mode.--right-panel-expanded.--resizing .root,
+.air-fullscreen-mode.--right-panel-expanded.--right-panel-no-transition .root,
+.air-fullscreen-mode.--right-panel-expanded.--right-panel-no-transition .root:has(.app__right-panel),
+.air-fullscreen-mode.im-bar-mode-off:not(.--right-panel-expanded) .root {
+	grid-template-columns: 1fr auto;
+	grid-template-rows: minmax(0, 1fr);
+	grid-template-areas:"admin admin" "header panel" "main panel" "footer panel";
+}
+
+body.im-bar-mode-off:not(.--right-panel-expanded) .root {
+	grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+body.--right-panel-expanded.--right-panel-no-transition .root:has(.app__right-panel) {
+	grid-template-columns: auto minmax(0, 1fr) auto var(--air-right-bar-width);
 }
 
 body.air-fullscreen-mode {
@@ -45,18 +81,26 @@ body.air-fullscreen-mode #panel {
 	display: none;
 }
 
-body:has(#bx-panel.bx-panel-fixed),
 body:has(#bx-panel.bx-panel-fixed) {
 	--air-fixed-layout-top-shift: 147px;
 }
 
-body:has(#bx-panel.bx-panel-fixed.bx-panel-folded),
 body:has(#bx-panel.bx-panel-fixed.bx-panel-folded) {
 	--air-fixed-layout-top-shift: 39px;
 }
 
 .root {
-	min-width: var(--air-app-min-width);
+	min-height: calc(100dvh - var(--air-fixed-layout-top-shift));
+	display: grid;
+
+	grid-template-columns: auto minmax(0, 1fr) auto var(--air-right-bar-width);
+	grid-template-rows: auto var(--air-topbar-height) minmax(0, 1fr) auto;
+	grid-template-areas:
+		"admin  admin  admin admin"
+		"left   header panel avatar"
+		"left   main   panel right"
+		"left   footer panel right"
+	;
 }
 
 .connection-status {
@@ -64,4 +108,24 @@ body:has(#bx-panel.bx-panel-fixed.bx-panel-folded) {
 	left: 0;
 	top: 0;
 	right: 0;
+}
+
+@media (max-width: 767px) {
+	body {
+		--air-right-panel-width: 0px;
+		--air-right-panel-expanded: 0;
+		--air-content-area-left-shift: 12px;
+	}
+
+	.root,
+	body.im-bar-mode-off:not(.--right-panel-expanded) .root {
+		grid-template-columns: minmax(0, 1fr) var(--air-right-bar-width);
+		grid-template-rows: auto var(--air-topbar-height) minmax(0, 1fr) auto;
+		grid-template-areas:
+			"admin  admin"
+			"header avatar"
+			"main   main"
+			"footer footer"
+	;
+	}
 }

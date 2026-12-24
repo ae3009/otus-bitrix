@@ -10,13 +10,26 @@ $APPLICATION->SetPageProperty("BodyClass", ($bodyClass ? $bodyClass." " : "")."p
 IncludeModuleLangFile($_SERVER["DOCUMENT_ROOT"] . "/bitrix/modules/intranet/public_bitrix24/timeman/timeman.php");
 $APPLICATION->SetTitle(GetMessage("TITLE"));
 $licenseType = "";
-if (\Bitrix\Main\Loader::includeModule("bitrix24"))
+$isBitrix24Available = \Bitrix\Main\Loader::includeModule("bitrix24");
+if ($isBitrix24Available)
 {
 	$licenseType = CBitrix24::getLicenseType();
 }
 ?><?
 
-if (IsModuleInstalled("timeman"))
+if (!\Bitrix\Intranet\Settings\Tools\ToolsManager::getInstance()->checkAvailabilityByToolId('worktime'))
+{
+	$APPLICATION->IncludeComponent(
+		'bitrix:intranet.settings.tool.stub',
+		'',
+		[
+			'LIMIT_CODE' => 'limit_office_worktime_off',
+			'MODULE' => 'timeman',
+			'SOURCE' => 'worktime',
+		],
+	);
+}
+elseif (IsModuleInstalled("timeman"))
 {
 	try
 	{
@@ -29,7 +42,10 @@ if (IsModuleInstalled("timeman"))
 		echo $e->getMessage();
 	}
 }
-elseif (!(!IsModuleInstalled("timeman") && in_array($licenseType, ["company", "edu", "nfr"])))
+elseif (
+	$isBitrix24Available
+	&& !(!IsModuleInstalled("timeman") && in_array($licenseType, ["company", "edu", "nfr"], true))
+)
 {
 	if (LANGUAGE_ID == "de" || LANGUAGE_ID == "la")
 	{
@@ -41,7 +57,7 @@ elseif (!(!IsModuleInstalled("timeman") && in_array($licenseType, ["company", "e
 	}
 	?>
 	<p><?= Loc::getMessage("TARIFF_RESTRICTION_TEXT") ?></p>
-	<div style="text-align: center;"><img src="images/<?= $lang ?>/timeman.png"/></div>
+	<div style="text-align: center;"><img src="images/<?= $lang ?>/timeman.webp"/></div>
 	<p><?= Loc::getMessage("TARIFF_RESTRICTION_TEXT2") ?></p>
 	<br/>
 	<div style="text-align: center;"><?

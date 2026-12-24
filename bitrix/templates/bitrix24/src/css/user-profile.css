@@ -1,21 +1,38 @@
 .air-user-profile {
 	display: flex;
 	align-items: center;
-	justify-content: flex-end;
+	justify-content: center;
 	min-height: var(--air-header-height);
 	cursor: pointer;
 	position: absolute;
-	right: calc(var(--air-right-bar-width) / 2 - 14px);
+	right: var(--air-content-area-left-shift);
 	max-width: 120px;
+	padding: 0;
+	background: none;
+	border: none;
 	--wrapper-color: var(--ui-color-base-8);
 	--border-color: var(--ui-color-base-8);
 	--avatar-border-color: var(--ui-color-base-8);
 	--status-icon-color: var(--ui-color-base-5);
 }
 
-.air-header__user-profile .air-user-profile {
-	position: relative;
+.air-user-profile:focus-visible {
+	outline: none;
+}
+
+.air-user-profile:focus-visible::before {
+	content: "";
+	position: absolute;
+	top: 50%;
 	right: 0;
+	width: 100%;
+	min-width: 29px;
+	height: 29px;
+	transform: translateY(-50%);
+	outline: auto;
+	outline-offset: 2px;
+	border-radius: 48px;
+	pointer-events: none;
 }
 
 .air-user-profile.--worktime-not-started {
@@ -56,12 +73,13 @@
 			opacity 0.3s ease-in-out;
 }
 
-.air-user-profile.--no-transition .air-user-profile__wrapper {
+.air-user-profile.--right-panel-no-transition .air-user-profile__wrapper {
 	transition: none;
 }
 
-.app__right-bar:is(.--transparent, .--overlay-mode) .air-user-profile__wrapper,
-.air-user-profile.--collapsed .air-user-profile__wrapper {
+.root:has(.app__right-bar:is(.--transparent, .--overlay-mode)) .app__avatar .air-user-profile__wrapper,
+.air-user-profile.--collapsed .air-user-profile__wrapper,
+body.--right-panel-expanded .app__avatar .air-user-profile__wrapper {
 	opacity: 0;
 	visibility: hidden;
 	max-width: 0;
@@ -71,9 +89,30 @@
 			max-width 0s ease-in-out 0.3s;
 }
 
-.app__right-bar:is(.--transparent, .--overlay-mode) .air-user-profile-avatar__work-time-state-short,
+.root:has(.app__right-bar:is(.--transparent, .--overlay-mode)) .app__avatar .air-user-profile-avatar__work-time-state-short,
+body.--right-panel-expanded .app__avatar .air-user-profile-avatar__work-time-state-short,
 .air-user-profile.--collapsed .air-user-profile-avatar__work-time-state-short {
 	opacity: 1;
+}
+
+@media (max-width: 767px) {
+	.air-user-profile .air-user-profile__wrapper {
+		opacity: 0;
+		visibility: hidden;
+		max-width: 0;
+		transition:
+				opacity 0.3s ease-in-out,
+				visibility 0s linear 0.3s,
+				max-width 0s ease-in-out 0.3s;
+	}
+
+	.air-user-profile:focus-visible::before {
+		width: 29px;
+	}
+
+	.air-user-profile .air-user-profile-avatar__work-time-state-short {
+		opacity: 1;
+	}
 }
 
 .air-user-profile .air-user-profile__avatar::before {
@@ -94,14 +133,13 @@
 	opacity: 1;
 }
 
-.app__right-bar .air-user-profile::after {
+.app__avatar .air-user-profile::after {
 	content: "";
 	position: absolute;
 	width: 24px;
 	height: 1px;
 	bottom: 0;
-	left: 50%;
-	transform: translateX(-50%);
+	right: 1px;
 	background: var(--ui-color-divider-accent);
 
 	opacity: 0;
@@ -110,7 +148,7 @@
 	animation-timeline: scroll(y);
 }
 
-.app__right-bar:is(.--transparent, .--overlay-mode) .air-user-profile::after {
+.root:has(.app__right-bar:is(.--transparent, .--overlay-mode)) .app__avatar .air-user-profile::after {
 	animation-name: none;
 	opacity: 1;
 }
@@ -132,6 +170,7 @@
 	align-items: center;
 	justify-content: center;
 	position: absolute;
+	right: 0;
 	width: 29px;
 	height: 29px;
 	border-radius: 50%;
@@ -198,7 +237,8 @@
 	margin-right: 4px;
 	font-size: var(--ui-font-size-md);
 	font-weight: var(--ui-font-weight-medium);
-	line-height: 19px;
+	line-height: 20px;
+	transform: translateY(0.5px);
 	color: var(--ui-color-base-white-fixed);
 	white-space: nowrap;
 	min-width: 40px;
@@ -233,6 +273,8 @@
 }
 
 .intranet-avatar-widget-base-popup {
+	max-width: calc(100vw - 16px);
+	box-sizing: border-box;
 	overflow-y: auto;
 	overflow-x: hidden;
 	scrollbar-width: none;

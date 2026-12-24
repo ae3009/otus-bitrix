@@ -103,7 +103,7 @@
 	display: flex;
 }
 .copy-icon.copied {
-	background: var(--ui-color-tag-4, #87eda0);
+	--ui-icon-set__icon-color: var(--ui-color-tag-4, #87eda0);
 }
 
 .bitrix24-partner__popup-content_info-block-icon-wrapper {

@@ -1,4 +1,5 @@
 import { ajax, Cache, Dom, Loc, Reflection, Runtime, Type } from 'main.core';
+import { Counter } from 'ui.cnt';
 import { BaseEvent, EventEmitter } from 'main.core.events';
 import { MenuItem, PopupManager } from 'main.popup';
 import { AirButtonStyle, Button } from 'ui.buttons';
@@ -16,6 +17,8 @@ import { MessageBox, MessageBoxButtons } from 'ui.dialogs.messagebox';
 import { BannerDispatcher } from 'ui.banner-dispatcher';
 import { Analytics, AnalyticActions } from './analytics';
 import { GroupPanel } from './group-panel';
+import Utils from './utils';
+import { canApplyTopMenuFirstItem, resolveLinkedTopMenuId } from './collaboration-menu-item';
 
 export default class Menu
 {
@@ -35,6 +38,13 @@ export default class Menu
 	isMenuMouseEnterBlocked = false;
 	isMenuMouseLeaveBlocked = [];
 	isCollapsedMode = false;
+
+	// Responsive auto-collapse: forced by narrow viewport
+	isResponsiveCollapsed = false;
+	wasExpandedBeforeResponsive = false;
+	narrowViewportQuery = null;
+	#mainToolSettingsRequest = 0;
+	#mainToolSettingsLoading = false;
 
 	constructor(params)
 	{
@@ -58,6 +68,8 @@ export default class Menu
 		Options.showLicenseButton = params.showLicenseButton;
 		Options.licenseButtonPath = params.licenseButtonPath;
 		Options.isMessengerEmbedded = params.isMessengerEmbedded === 'Y';
+		Options.currentPresetId = params.currentPresetId;
+		Options.setMainToolPickerEnabled(params.isMainToolPickerEnabled === true);
 
 		this.isCollapsedMode = params.isCollapsedMode;
 		this.analytics = new Analytics(params.isAdmin);
@@ -70,6 +82,8 @@ export default class Menu
 		this.groupPanel = new GroupPanel({
 			isExtranetInstalled: params.isExtranetInstalled !== 'N',
 		});
+
+		this.initResponsiveCollapse();
 
 		// Emulate document scroll because init() can be invoked after page load scroll
 		// (a hard reload with script at the bottom).
@@ -150,6 +164,7 @@ export default class Menu
 						onHiddenBlockIsHidden: this.onHiddenBlockIsHidden.bind(this),
 						onHiddenBlockIsEmpty: this.onHiddenBlockIsEmpty.bind(this),
 						onHiddenBlockIsNotEmpty: this.onHiddenBlockIsNotEmpty.bind(this),
+						onHiddenCounterUpdated: this.onHiddenCounterUpdated.bind(this),
 						onShow: () => { this.isMenuMouseLeaveBlocked.push('items'); },
 						onClose: () => { this.isMenuMouseLeaveBlocked.pop(); },
 					}
@@ -189,6 +204,7 @@ export default class Menu
 				{
 					events: {
 						onGettingSettingMenuItems: this.onGettingSettingMenuItems.bind(this),
+						onBeforeShow: () => { this.refreshMainToolSettings(); },
 						onShow: () => { this.isMenuMouseLeaveBlocked.push('settings'); },
 						onClose: () => { this.isMenuMouseLeaveBlocked.pop(); },
 					}
@@ -237,6 +253,18 @@ export default class Menu
 				this.menuContainer,
 				{
 					events: {
+						onMainToolPickerShown: ({ data: { openingReason } }) => {
+							this.analytics.sendMainToolPickerShown(openingReason);
+						},
+						onMainToolPickerApplied: ({ data: { presetId, applyForAll, openingReason } }) => {
+							this.analytics.sendMainToolPickerApplied(presetId, applyForAll, openingReason);
+						},
+						onMainToolPickerClosed: ({ data: { openingReason, reason, wasShown } }) => {
+							if (reason === 'close' && wasShown)
+							{
+								this.analytics.sendMainToolPickerClosed(openingReason);
+							}
+						},
 						onPresetIsSet: ({ data: { mode, presetId } }) => {
 							this.analytics.sendSetPreset(
 								presetId,
@@ -275,11 +303,103 @@ export default class Menu
 						},
 					},
 				},
+				Options.currentPresetId,
 			);
 
 			return presetController;
 		});
 	}
+
+	setMainToolPickerEnabled(enabled: boolean): void
+	{
+		if (Options.isMainToolPickerEnabled !== (enabled === true))
+		{
+			Options.setMainToolPickerEnabled(enabled);
+			this.#updateMainToolSettingsItem();
+		}
+	}
+
+	refreshMainToolSettings(): void
+	{
+		if (!Options.isMainToolPickerEnabled || Options.isExtranet)
+		{
+			return;
+		}
+
+		if (Options.mainToolState !== null)
+		{
+			this.#updateMainToolSettingsItem();
+
+			return;
+		}
+
+		const request = ++this.#mainToolSettingsRequest;
+		const bootstrapRevision = Options.mainToolPickerBootstrapRevision;
+		const isCurrent = () => (
+			request === this.#mainToolSettingsRequest
+			&& bootstrapRevision === Options.mainToolPickerBootstrapRevision
+			&& this.menuContainer === document.getElementById('menu-items-block')
+		);
+		this.#mainToolSettingsLoading = true;
+		this.#updateMainToolSettingsItem();
+		Backend.getMainToolState()
+			.then((data) => {
+				if (!isCurrent())
+				{
+					return;
+				}
+
+				Options.mainToolState = data;
+				this.#mainToolSettingsLoading = false;
+				this.#updateMainToolSettingsItem();
+		})
+			.catch((response) => {
+				if (!isCurrent())
+				{
+					return;
+				}
+
+				Options.mainToolState = null;
+				this.#mainToolSettingsLoading = false;
+				if (response?.errors?.[0]?.code === 'MAIN_TOOL_FEATURE_DISABLED')
+				{
+					this.setMainToolPickerEnabled(false);
+				}
+				this.#updateMainToolSettingsItem();
+		})
+		;
+	}
+
+	#getMainToolSettingsItem()
+	{
+		const disabled = Options.isMainToolPickerEnabled && (
+			this.#mainToolSettingsLoading
+			|| !Options.canChangeMainTool()
+			|| !Type.isArrayFilled(Options.mainToolState?.availablePresets)
+		);
+
+		return {
+			id: 'main-tool-picker',
+			text: Loc.getMessage('MENU_SET_DEFAULT2'),
+			disabled,
+			onclick: () => { this.getDefaultPresetController().show('personal'); },
+		};
+	}
+
+	#updateMainToolSettingsItem(): void
+	{
+		if (Options.isExtranet)
+		{
+			return;
+		}
+
+		this.getSettingsController()?.setMenuItem(
+			'main-tool-picker',
+			this.#getMainToolSettingsItem(),
+			['main-tool-next-invite', 'main-tool-next-divider', 'main-tool-next-settings'],
+		);
+	}
+
 	// endregion
 
 	bindEvents(): void
@@ -323,8 +443,13 @@ export default class Menu
 				return;
 			}
 
-			const topMenuId = firstNode.getAttribute('data-top-menu-id');
+			const topMenuId = this.#getLinkedTopMenuId(firstNode.getAttribute('data-top-menu-id'));
 			const leftMenuNode = this.menuBody.querySelector(`[data-top-menu-id="${topMenuId}"]`);
+			if (!canApplyTopMenuFirstItem(leftMenuNode))
+			{
+				return;
+			}
+
 			if (leftMenuNode)
 			{
 				leftMenuNode.setAttribute('data-link', firstPageLink);
@@ -489,33 +614,6 @@ export default class Menu
 		this.showMessage(bindElement, Loc.getMessage('edit_error'));
 	}
 
-	showGlobalPreset()
-	{
-		const BannerDispatcher = Reflection.getClass('BX.UI.BannerDispatcher');
-
-		if (BannerDispatcher)
-		{
-			this.addGlobalPresetToBannerDispatcher(BannerDispatcher);
-		}
-		else
-		{
-			Runtime.loadExtension('ui.banner-dispatcher').then((exports) => {
-				this.addGlobalPresetToBannerDispatcher(exports.BannerDispatcher);
-			}).catch(() => {});
-		}
-	}
-
-	addGlobalPresetToBannerDispatcher(BannerDispatcher: BannerDispatcher)
-	{
-		BannerDispatcher.high.toQueue((onDone) => {
-			const presetController = this.getDefaultPresetController();
-			presetController.show('global');
-			presetController.getPopup().subscribe('onAfterClose', (event) => {
-				onDone();
-			});
-		});
-	}
-
 	handleShowHiddenClick()
 	{
 		this.getItemsController().toggleHiddenContainer(true);
@@ -524,13 +622,75 @@ export default class Menu
 	onHiddenBlockIsVisible()
 	{
 		Dom.addClass(this.menuMoreButton, 'menu-favorites-more-btn-open');
-		this.menuMoreButton.querySelector("#menu-more-btn-text").innerHTML = Loc.getMessage("more_items_hide");
+		Dom.attr(this.menuMoreButton, 'aria-expanded', 'true');
+		this.menuMoreButton.querySelector("#menu-more-btn-text").innerText = Loc.getMessage('more_items_hide');
+		Dom.attr(this.menuMoreButton, 'aria-label', Loc.getMessage('more_items_hide'));
+
+		this.#transferAriaCurrentFromMoreButton();
 	}
 
 	onHiddenBlockIsHidden()
 	{
 		Dom.removeClass(this.menuMoreButton, 'menu-favorites-more-btn-open');
-		this.menuMoreButton.querySelector("#menu-more-btn-text").innerHTML = Loc.getMessage("more_items_show");
+		Dom.attr(this.menuMoreButton, 'aria-expanded', 'false');
+		this.menuMoreButton.querySelector("#menu-more-btn-text").innerText = Loc.getMessage("more_items_show");
+		this.#syncMoreButtonAriaLabel();
+
+		this.#transferAriaCurrentToMoreButton();
+	}
+
+	#transferAriaCurrentFromMoreButton()
+	{
+		if (!this.menuMoreButton.hasAttribute('aria-current'))
+		{
+			return;
+		}
+
+		this.menuMoreButton.removeAttribute('aria-current');
+		const hiddenBlock = this.menuContainer.querySelector('#left-menu-hidden-items-block');
+		if (hiddenBlock)
+		{
+			const activeLink = hiddenBlock.querySelector('.menu-item-active .menu-item-link');
+			Dom.attr(activeLink, 'aria-current', 'page');
+		}
+	}
+
+	#transferAriaCurrentToMoreButton()
+	{
+		const hiddenBlock = this.menuContainer.querySelector('#left-menu-hidden-items-block');
+		if (!hiddenBlock)
+		{
+			return;
+		}
+
+		const activeLink = hiddenBlock.querySelector('.menu-item-active .menu-item-link');
+		if (activeLink)
+		{
+			Dom.attr(activeLink, 'aria-current', null);
+			Dom.attr(this.menuMoreButton, 'aria-current', 'page');
+		}
+	}
+
+	onHiddenCounterUpdated()
+	{
+		if (!Dom.hasClass(this.menuMoreButton, 'menu-favorites-more-btn-open'))
+		{
+			this.#syncMoreButtonAriaLabel();
+		}
+	}
+
+	#syncMoreButtonAriaLabel()
+	{
+		const buttonText = Loc.getMessage('more_items_show');
+		const counterNode = this.menuContainer.querySelector('#menu-hidden-counter');
+		const counter = Counter.initFromCounterNode(counterNode);
+		const counterValue = counter ? counter.getRealValue() : 0;
+
+		Dom.attr(
+			this.menuMoreButton,
+			'aria-label',
+			Item.getItemAriaLabel(buttonText, counterValue),
+		);
 	}
 
 	onHiddenBlockIsEmpty()
@@ -567,12 +727,25 @@ export default class Menu
 		ajax.runAction('intranet.leftmenu.clearCache', {data: {}});
 	}
 
+	#getLinkedTopMenuId(menuId: string | null): string | null
+	{
+		const collaborationItem = this.menuBody.querySelector('[data-collaboration-menu="Y"]');
+		const collaborationMenuId = Loc.hasMessage('INTRANET_COLLABORATION_MENU_ID')
+			? Loc.getMessage('INTRANET_COLLABORATION_MENU_ID')
+			: null;
+		const legacyMenuId = Loc.hasMessage('INTRANET_COLLABORATION_MENU_LEGACY_ID')
+			? Loc.getMessage('INTRANET_COLLABORATION_MENU_LEGACY_ID')
+			: null;
+
+		return resolveLinkedTopMenuId(menuId, collaborationItem, collaborationMenuId, legacyMenuId);
+	}
+
 	#getLeftMenuItemByTopMenuItem({DATA_ID, NODE}): ?Item
 	{
 		let item = this.getItemsController().items.get(DATA_ID);
 		if (!item)
 		{
-			const topMenuId = NODE.getAttribute('data-top-menu-id');
+			const topMenuId = this.#getLinkedTopMenuId(NODE.getAttribute('data-top-menu-id'));
 			if (NODE === NODE.parentNode.querySelector('[data-top-menu-id]'))
 			{
 				const leftMenuNode = this.menuItemsBlock.querySelector(`[data-top-menu-id="${topMenuId}"]`);
@@ -704,22 +877,43 @@ export default class Menu
 					Messenger.openSettings();
 				},
 			} : null,
-			Options.isExtranet ? null : {
-				text: Loc.getMessage('MENU_SET_DEFAULT2'),
-				onclick: () => {
-					this.getDefaultPresetController().show('personal');
-				},
-			},
+			Options.isExtranet ? null : this.#getMainToolSettingsItem(),
 			!Options.inviteDialogLink ? null : {
+				id: 'main-tool-next-invite',
 				text: Loc.getMessage('MENU_INVITE_USERS'),
 				onclick: () => {
-					BX.SidePanel.Instance.open(Options.inviteDialogLink, {cacheable: false, allowChangeHistory: false, width: 1100});
+					const legacyFallback = () => {
+						BX.SidePanel.Instance.open(Options.inviteDialogLink, {
+							cacheable: false,
+							allowChangeHistory: false,
+							width: 1100,
+						});
+					};
+					const InvitationPopup = Reflection.getClass('BX.Intranet.InvitationPopup');
+					if (Type.isFunction(InvitationPopup))
+					{
+						const popup = new InvitationPopup({
+							variant: 'link',
+							source: 'left_menu',
+							legacyFallback,
+						});
+						if (Type.isFunction(popup.show))
+						{
+							popup.show();
+
+							return;
+						}
+					}
+
+					legacyFallback();
 				},
 			},
 			!Options.isAdmin && Options.isExtranet ? null : {
+				id: 'main-tool-next-divider',
 				delimiter: true,
 			},
 			{
+				id: 'main-tool-next-settings',
 				text: Loc.getMessage('LEFT_MENU_SETTINGS_ITEM_MENU_SETTINGS'),
 				items: leftMenuSettingItems,
 			},
@@ -789,6 +983,14 @@ export default class Menu
 		{
 			return;
 		}
+
+		if (Utils.prefersReducedMotion())
+		{
+			this.switchToSlidingMode(true, true);
+
+			return;
+		}
+
 		this.slidingModeTimeoutId = setTimeout(function() {
 			this.slidingModeTimeoutId = 0;
 			this.switchToSlidingMode(true);
@@ -798,6 +1000,14 @@ export default class Menu
 	handleBurgerClick(open)
 	{
 		this.getItemsController().switchToViewMode();
+
+		if (this.isResponsiveCollapsed)
+		{
+			// Narrow viewport: toggle sliding mode instead of expand/collapse
+			const isSliding = BX.hasClass(this.mainTable, 'menu-sliding-mode');
+			this.switchToSlidingMode(!isSliding);
+			return;
+		}
 
 		this.menuHeaderBurger.classList.add("menu-switcher-hover");
 
@@ -829,7 +1039,7 @@ export default class Menu
 		this.stopSliding();
 		if (this.isMenuMouseLeaveBlocked.length <= 0)
 		{
-			this.switchToSlidingMode(false);
+			this.switchToSlidingMode(false, Utils.prefersReducedMotion());
 		}
 	}
 
@@ -906,11 +1116,11 @@ export default class Menu
 				if (immediately !== true)
 				{
 					BX.addClass(this.mainTable, "menu-sliding-closing-mode");
+				}
 
-					if (Options.showLicenseButton)
-					{
-						this.#getLicenseButton().setCollapsed(true);
-					}
+				if (Options.showLicenseButton)
+				{
+					this.#getLicenseButton().setCollapsed(true);
 				}
 
 				BX.removeClass(this.mainTable, "menu-sliding-mode menu-sliding-opening-mode");
@@ -925,12 +1135,11 @@ export default class Menu
 			if (immediately !== true)
 			{
 				BX.addClass(this.mainTable, "menu-sliding-opening-mode");
-				if (Options.showLicenseButton)
-				{
-					setTimeout(() => {
-						this.#getLicenseButton().setCollapsed(false);
-					}, 50);
-				}
+			}
+
+			if (Options.showLicenseButton)
+			{
+				this.#getLicenseButton().setCollapsed(false);
 			}
 
 			BX.addClass(this.mainTable, "menu-sliding-mode");
@@ -945,6 +1154,52 @@ export default class Menu
 			BX.removeClass(this.mainTable, "menu-sliding-opening-mode menu-sliding-closing-mode");
 		}
 	}
+
+	// region Responsive auto-collapse
+	initResponsiveCollapse()
+	{
+		this.narrowViewportQuery = window.matchMedia('(max-width: 1024px)');
+		this.handleResponsiveChange(this.narrowViewportQuery);
+		this.narrowViewportQuery.addEventListener('change', this.handleResponsiveChange.bind(this));
+	}
+
+	handleResponsiveChange(event)
+	{
+		const isNarrow = event.matches;
+
+		if (isNarrow && !this.isResponsiveCollapsed)
+		{
+			// Viewport became narrow: force collapse without persisting to server
+			this.wasExpandedBeforeResponsive = !this.isCollapsedMode;
+
+			if (!this.isCollapsedMode)
+			{
+				this.isCollapsedMode = true;
+				Dom.addClass(this.mainTable, 'menu-collapsed-mode');
+
+				window.dispatchEvent(new Event('resize'));
+			}
+
+			this.isResponsiveCollapsed = true;
+		}
+		else if (!isNarrow && this.isResponsiveCollapsed)
+		{
+			// Viewport became wide: restore previous state
+			this.isResponsiveCollapsed = false;
+			this.switchToSlidingMode(false, true);
+
+			if (this.wasExpandedBeforeResponsive)
+			{
+				this.isCollapsedMode = false;
+				Dom.removeClass(this.mainTable, 'menu-collapsed-mode');
+
+				window.dispatchEvent(new Event('resize'));
+			}
+
+			this.wasExpandedBeforeResponsive = false;
+		}
+	}
+	// endregion
 
 	switchToScrollMode(enable)
 	{
@@ -967,6 +1222,12 @@ export default class Menu
 		}
 
 		const isOpen = !this.mainTable.classList.contains('menu-collapsed-mode');
+
+		// Block expanding when viewport forces collapsed mode
+		if (this.isResponsiveCollapsed && !isOpen)
+		{
+			return;
+		}
 
 		if (flag === isOpen || this.mainTable.classList.contains('menu-animation-mode'))
 		{
@@ -1006,6 +1267,45 @@ export default class Menu
 
 		const expandedMenuWidth = parseInt(getComputedStyle(this.menuContainer).getPropertyValue('--menu-width-expanded'), 10);
 		const collapsedMenuWidth = parseInt(getComputedStyle(this.menuContainer).getPropertyValue('--menu-width-collapsed'), 10);
+
+		if (Utils.prefersReducedMotion())
+		{
+			if (isOpen)
+			{
+				this.isCollapsedMode = true;
+				Dom.addClass(this.mainTable, 'menu-collapsed-mode');
+			}
+			else
+			{
+				this.isCollapsedMode = false;
+				Dom.removeClass(this.mainTable, 'menu-collapsed-mode');
+			}
+
+			if (Options.showLicenseButton)
+			{
+				this.#getLicenseButton().setCollapsed(isOpen);
+			}
+
+			Dom.attr(this.menuHeaderBurger, 'aria-expanded', isOpen ? 'false' : 'true');
+			Dom.attr(this.menuHeaderBurger, 'aria-label', Loc.getMessage(isOpen ? 'MENU_EXPAND' : 'MENU_COLLAPSE'));
+
+			Dom.removeClass(this.mainTable, 'menu-animation-mode menu-animation-opening-mode menu-animation-closing-mode');
+
+			this.releaseSliding();
+
+			if (BX.type.isFunction(fn))
+			{
+				fn();
+			}
+
+			Backend.toggleMenu(isOpen);
+
+			var event = document.createEvent("Event");
+			event.initEvent("resize", true, true);
+			window.dispatchEvent(event);
+
+			return;
+		}
 
 		(new BX.easing({
 			duration: 300,
@@ -1246,6 +1546,9 @@ export default class Menu
 					BX.removeClass(this.mainTable, "menu-collapsed-mode");
 				}
 
+				Dom.attr(this.menuHeaderBurger, 'aria-expanded', isOpen ? 'false' : 'true');
+				Dom.attr(this.menuHeaderBurger, 'aria-label', Loc.getMessage(isOpen ? 'MENU_EXPAND' : 'MENU_COLLAPSE'));
+
 				BX.removeClass(
 					this.mainTable,
 					"menu-animation-mode menu-animation-opening-mode menu-animation-closing-mode"
@@ -1317,9 +1620,16 @@ export default class Menu
 	}
 	//endregion
 
-	handleViewMode()
+	async handleViewMode()
 	{
 		this.getItemsController().switchToViewMode();
+		try
+		{
+			await Backend.completeMenuConfiguration();
+		}
+		catch
+		{
+		}
 	}
 
 	handleGroupPanelOpen()
@@ -1436,6 +1746,18 @@ export default class Menu
 		}
 
 		this.getItemsController().updateCounters(counters, send);
+		this.#emitTotalCounter();
+	}
+
+	#emitTotalCounter(): void
+	{
+		let total = 0;
+		const items = this.menuContainer.querySelectorAll('.menu-item-block[data-role="item"] .ui-counter[id^="menu-counter-"]');
+		items.forEach((node) => {
+			total += Math.max(0, parseInt(node.dataset.value, 10) || 0);
+		});
+
+		BX.onCustomEvent('BX.Intranet.LeftMenu:onTotalCounterUpdate', [total]);
 	}
 	//endregion
 
@@ -1477,7 +1799,7 @@ export default class Menu
 			icon: 'o-rocket',
 			className: 'menu-license-all-button',
 			onclick: () => {
-				BX.SidePanel.Instance.open(Options.licenseButtonPath, { width: 1250, cacheable: false });
+				BX.SidePanel.Instance.open(Options.licenseButtonPath, { cacheable: false });
 			},
 		});
 	}

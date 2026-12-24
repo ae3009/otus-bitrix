@@ -1,8 +1,10 @@
 import { Event, Loc, Runtime, Type, Dom, Tag } from 'main.core';
 import { Popup, type PopupOptions } from 'main.popup';
-import '../../css/partner-form.css';
 import { AirButtonStyle, Button } from 'ui.buttons';
-import type { PartnerForm } from './partner-form';
+
+import { type PartnerForm } from './partner-form';
+
+import '../../css/partner-form.css';
 
 export type ShowPartnerFormParams = {
 	partnerId: string;
@@ -11,7 +13,7 @@ export type ShowPartnerFormParams = {
 	forms: PartnerForm[] | null;
 	messages: { [string]: string };
 	partnerLogo?: string;
-	publicDomain: string;
+	partnerCardUrl: string;
 	partnerPhone?: string;
 	partnerEmail?: string;
 	partnerCompany?: string;
@@ -22,8 +24,8 @@ export async function showPartnerConnectForm(params: ShowPartnerFormParams)
 	Loc.setMessage(params.messages);
 	await showPartnerFormPopup({
 		...params,
-		titleBar: Loc.getMessage('PARTNER_POPUP_TITLE'),
-		sendButtonText: Loc.getMessage('PARTNER_POPUP_SEND_BUTTON'),
+		titleBar: Loc.getMessage('INTRANET_PARTNER_POPUP_TITLE'),
+		sendButtonText: Loc.getMessage('INTRANET_PARTNER_POPUP_SEND_BUTTON'),
 	});
 }
 
@@ -39,21 +41,20 @@ type ShowPartnerFormPopupOptions = {
 	partnerEmail?: string;
 	partnerCompany?: string;
 	arParams: Object;
-	publicDomain: string;
+	partnerCardUrl: string;
 }
 
 async function showPartnerFormPopup(options: ShowPartnerFormPopupOptions): Popup
 {
 	const partnerLogo = (options.partnerLogo === '' || Type.isNil(options.partnerLogo))
-		? '/bitrix/modules/intranet/install/templates/bitrix24/dist/dist/images/b24-partner__icon.svg'
+		? '/bitrix/js/intranet/license-widget/img/b24-license-widget_icon-partner.svg'
 		: options.partnerLogo
 	;
-	const partnerCardUrl = `${options.publicDomain}partners/partner/${options.partnerId}/`;
 
 	const clipboardButton = initCopyBtn();
 	const email = initEmail(clipboardButton, options);
 	const phone = initPhone(clipboardButton, options);
-	const partnerAbout = initAboutPartner(partnerCardUrl);
+	const partnerAbout = initAboutPartner(options.partnerCardUrl);
 
 	const popupOptions: PopupOptions = {
 		className: 'bitrix24-partner__popup',
@@ -66,7 +67,7 @@ async function showPartnerFormPopup(options: ShowPartnerFormPopupOptions): Popup
 		overlay: true,
 		draggable: { restrict: true },
 		closeByEsc: true,
-		titleBar: Loc.getMessage('PARTNER_TITLE_FOR_NAME_MSGVER_2'),
+		titleBar: Loc.getMessage('INTRANET_PARTNER_TITLE_FOR_NAME_MSGVER_2'),
 		closeIcon: true,
 		content: `
 			<div class="bitrix24-partner__popup-content" id="b24-partner-popup-main">
@@ -86,9 +87,8 @@ async function showPartnerFormPopup(options: ShowPartnerFormPopupOptions): Popup
 							${partnerAbout}
 						</div>
 					</div>
-		
 				</div>
-				<div class="bitrix24-partner__popup-content_desc">${Loc.getMessage('PARTNER_POPUP_DESCRIPTION_BOTTOM_MSGVER_1')}</div>
+				<div class="bitrix24-partner__popup-content_desc">${Loc.getMessage('INTRANET_PARTNER_POPUP_DESCRIPTION_BOTTOM_MSGVER_1')}</div>
 			</div>
 		`,
 		buttons: [
@@ -96,12 +96,8 @@ async function showPartnerFormPopup(options: ShowPartnerFormPopupOptions): Popup
 				style: AirButtonStyle.FILLED,
 				text: options.sendButtonText,
 				useAirDesign: true,
-				onclick: async (button: Button) => {
-					setTimeout(() => {
-						button.setClocking(true);
-					}, 200);
-					await showIntegratorApplicationForm();
-					button.setClocking(false);
+				onclick: () => {
+					showIntegratorApplicationForm();
 				},
 			}).setWide(true),
 		],
@@ -187,7 +183,7 @@ function initAboutPartner(partnerCardUrl): string
 				class="bitrix24-partner__popup-content_info-block-info-value" 
 				href="${encodeURI(partnerCardUrl)}" target="_blank"
 			>
-				${Loc.getMessage('PARTNER_LINK_NAME_MORE')}
+				${Loc.getMessage('INTRANET_PARTNER_LINK_NAME_MORE')}
 			</a>
 		</div>
 	`;
@@ -210,7 +206,7 @@ function initCopyHandler()
 							await navigator.clipboard.writeText(btn.dataset.copy);
 							Dom.addClass(btn, 'copied');
 							BX.UI.Notification.Center.notify({
-								content: Loc.getMessage('PARTNER_POPUP_COPIED'),
+								content: Loc.getMessage('INTRANET_PARTNER_POPUP_COPIED'),
 								autoHideDelay: 2500,
 								useAirDesign: true,
 							});

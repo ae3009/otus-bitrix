@@ -840,14 +840,6 @@ $arUrlRewrite=array (
     'PATH' => '/terminal/index.php',
     'SORT' => 100,
   ),
-  92 => 
-  array (
-    'CONDITION' => '#^/bi/dashboard/#',
-    'RULE' => '',
-    'ID' => 'bitrix:biconnector.apachesuperset.dashboard.controller',
-    'PATH' => '/bi/dashboard/index.php',
-    'SORT' => 100,
-  ),
   108 => 
   array (
     'CONDITION' => '#^/desktop/menu/#',
@@ -992,14 +984,6 @@ $arUrlRewrite=array (
     'PATH' => '/shop/buyer/index.php',
     'SORT' => 100,
   ),
-  93 => 
-  array (
-    'CONDITION' => '#^/bi/dataset/#',
-    'RULE' => '',
-    'ID' => 'bitrix:biconnector.apachesuperset.workspace_analytic.controller',
-    'PATH' => '/bi/dataset/index.php',
-    'SORT' => 100,
-  ),
   111 => 
   array (
     'CONDITION' => '#^/conference/#',
@@ -1016,20 +1000,20 @@ $arUrlRewrite=array (
     'PATH' => '/crm/button/index.php',
     'SORT' => 100,
   ),
+  154 => 
+  array (
+    'CONDITION' => '#^/docs/pub/s/#',
+    'RULE' => '',
+    'ID' => '',
+    'PATH' => '/bitrix/services/disk/short_public_link.php',
+    'SORT' => 100,
+  ),
   37 => 
   array (
     'CONDITION' => '#^/docs/sale/#',
     'RULE' => '',
     'ID' => 'bitrix:disk.common',
     'PATH' => '/docs/sale/index.php',
-    'SORT' => 100,
-  ),
-  46 => 
-  array (
-    'CONDITION' => '#^/vibe/edit/#',
-    'RULE' => '',
-    'ID' => 'bitrix:landing.start',
-    'PATH' => '/vibe/edit/index.php',
     'SORT' => 100,
   ),
   61 => 

@@ -1,19 +1,21 @@
 import { Loc, Type, Dom, Text, Reflection } from 'main.core';
-import {EventEmitter} from 'main.core.events';
+import { EventEmitter } from 'main.core.events';
 import getItem from '../items/index';
 import Item from '../items/item';
 import ItemActive from '../items/item-active';
 import { ItemMainPage } from '../items/item-main-page';
 import ItemUserSelf from '../items/item-user-self';
 import ItemUserFavorites from '../items/item-user-favorites';
-import Options from "../options";
-import DefaultController from "./default-controller";
-import Utils from "../utils";
-import Backend from "../backend";
-import ItemAdminCustom from "../items/item-admin-custom";
-import {Menu, MenuItem} from 'main.popup';
-import ItemGroup from "../items/item-group";
+import Options from '../options';
+import DefaultController from './default-controller';
+import Utils from '../utils';
+import Backend from '../backend';
+import ItemAdminCustom from '../items/item-admin-custom';
+import { Menu } from 'main.popup';
+import ItemGroup from '../items/item-group';
 import { Counter } from 'ui.cnt';
+import { handleCollaborationMenuItemClick, resolveFirstPageLink } from '../collaboration-menu-item';
+import { applyEntrySource } from '../entry-source';
 
 export default class ItemsController extends DefaultController{
 	parentContainer: Element;
@@ -36,6 +38,7 @@ export default class ItemsController extends DefaultController{
 			.querySelectorAll('li.menu-item-block')
 			.forEach(this.registerItem.bind(this))
 		;
+		this.#applyEntrySources();
 		container
 			.querySelector('#left-menu-hidden-separator')
 			.addEventListener('click', this.toggleHiddenContainer.bind(this))
@@ -88,7 +91,9 @@ export default class ItemsController extends DefaultController{
 						event.stopPropagation();
 						return false;
 					}
-				}, true)
+					applyEntrySource(node, this.getActiveItem()?.getId());
+					handleCollaborationMenuItemClick(item.container, node, event);
+				}, true);
 			})
 		;
 		item.container
@@ -174,6 +179,7 @@ export default class ItemsController extends DefaultController{
 
 	#showHiddenContainer(animate)
 	{
+		this.hiddenContainer.inert = false;
 		EventEmitter.emit(
 			this,
 			Options.eventName('onHiddenBlockIsVisible')
@@ -190,6 +196,8 @@ export default class ItemsController extends DefaultController{
 
 	#hideHiddenContainer(animate)
 	{
+		this.hiddenContainer.inert = true;
+
 		EventEmitter.emit(
 			this,
 			Options.eventName('onHiddenBlockIsHidden')
@@ -203,6 +211,29 @@ export default class ItemsController extends DefaultController{
 
 	#animation(opening, hiddenBlock, maxHeight)
 	{
+		const onComplete = () => {
+			if (opening)
+			{
+				hiddenBlock.classList.add('menu-item-favorites-more-open');
+			}
+			else
+			{
+				hiddenBlock.classList.remove('menu-item-favorites-more-open');
+			}
+			Dom.style(hiddenBlock, {
+				opacity: null,
+				overflow: null,
+				height: null,
+			});
+		};
+
+		if (Utils.prefersReducedMotion())
+		{
+			onComplete();
+
+			return;
+		}
+
 		hiddenBlock.style.overflow = "hidden";
 		(new BX.easing({
 			duration: 200,
@@ -213,20 +244,7 @@ export default class ItemsController extends DefaultController{
 				hiddenBlock.style.opacity = state.opacity / 100;
 				hiddenBlock.style.height = state.height + "px";
 			},
-			complete: function () {
-				if (opening)
-				{
-					hiddenBlock.classList.add('menu-item-favorites-more-open');
-				}
-				else
-				{
-					hiddenBlock.classList.remove('menu-item-favorites-more-open');
-				}
-				hiddenBlock.style.opacity = "";
-				hiddenBlock.style.overflow = "";
-				hiddenBlock.style.height = "";
-			}
-
+			complete: onComplete,
 		})).animate();
 	}
 
@@ -254,21 +272,30 @@ export default class ItemsController extends DefaultController{
 
 		Dom.addClass(node, "menu-item-draggable");
 
+		const onMainPageComplete = () => {
+			this.container.insertBefore(node, BX('left-menu-empty-item').nextSibling);
+			Dom.removeClass(node, 'menu-item-draggable');
+			Dom.remove(dragElement);
+			this.#saveItemsSort({
+				action: 'mainPageIsSet',
+				itemId: item.getId(),
+			});
+		};
+
+		if (Utils.prefersReducedMotion())
+		{
+			onMainPageComplete();
+
+			return;
+		}
+
 		(new BX.easing({
 			duration: 500,
 			start: {top: startTop},
 			finish: {top: 0},
 			transition: BX.easing.makeEaseOut(BX.easing.transitions.quart),
 			step: function (state) { dragElement.style.top = state.top + "px"; },
-			complete: () => {
-				this.container.insertBefore(node, BX("left-menu-empty-item").nextSibling);
-				Dom.removeClass(node, "menu-item-draggable");
-				Dom.remove(dragElement);
-				this.#saveItemsSort({
-					action: 'mainPageIsSet',
-					itemId: item.getId()
-				});
-			}
+			complete: onMainPageComplete,
 		})).animate();
 	}
 
@@ -375,6 +402,8 @@ export default class ItemsController extends DefaultController{
 			Counter.initFromCounterNode(this.parentContainer.querySelector('#menu-hidden-counter')),
 			hiddenCounterValue,
 		);
+
+		EventEmitter.emit(this, Options.eventName('onHiddenCounterUpdated'));
 	}
 
 	#refreshActivity(item: Item, oldParent:? ItemGroup)
@@ -408,7 +437,7 @@ export default class ItemsController extends DefaultController{
 			.forEach(([counterId, counterValue]) => {
 				[...this.#getItemsByCounterId(counterId)]
 					.forEach((item) => {
-						const {oldValue, newValue} = item.updateCounter(counterValue);
+						const {oldValue, newValue} = item.updateCounter(counterValue, counterId);
 						const state = item.container.getAttribute('data-status');
 
 						if (
@@ -450,6 +479,8 @@ export default class ItemsController extends DefaultController{
 				hiddenCounterNode.classList.add('menu-hidden-counter');
 				hiddenCounterNode.innerHTML = '';
 			}
+
+			EventEmitter.emit(this, Options.eventName('onHiddenCounterUpdated'));
 		}
 
 		if (typeof BXIM !== 'undefined')
@@ -520,7 +551,7 @@ export default class ItemsController extends DefaultController{
 				const item = this.#getItemsByCounterId(counterId).shift();
 				if (item)
 				{
-					const value = item.getCounterValue();
+					const value = item.getCounterValue(counterId);
 					counters[counterId] = value > counterValue ? (value - counterValue) : 0;
 				}
 				else
@@ -537,9 +568,7 @@ export default class ItemsController extends DefaultController{
 		const result = [];
 		[...this.items.values()]
 			.forEach((item: Item) => {
-				const counter = Counter.initFromCounterNode(item.container.querySelector(`.${Counter.BaseClassname}`));
-
-				if (counter && counter.getId().includes(counterId))
+				if (item.hasCounterId(counterId))
 				{
 					result.push(item);
 				}
@@ -610,10 +639,7 @@ export default class ItemsController extends DefaultController{
 							customItems.push(item);
 						}
 
-						if (firstItemLink === null && Type.isStringFilled(node.getAttribute("data-link")))
-						{
-							firstItemLink = node.getAttribute("data-link");
-						}
+						firstItemLink = resolveFirstPageLink(firstItemLink, node);
 
 						if (node.closest(`[data-group-id="${currentGroupId}"][data-role="group-content"]`))
 						{
@@ -730,6 +756,15 @@ export default class ItemsController extends DefaultController{
 	getActiveItem(): ?Item
 	{
 		return this.#activeItem.item;
+	}
+
+	#applyEntrySources(): void
+	{
+		const activeItemId = this.getActiveItem()?.getId();
+		this.parentContainer
+			.querySelectorAll('li.menu-item-block a.menu-item-link')
+			.forEach((node) => applyEntrySource(node, activeItemId))
+		;
 	}
 
 	#getParentItemFor(item: Item): ?ItemGroup
@@ -895,6 +930,12 @@ export default class ItemsController extends DefaultController{
 	#animateTopItemToLeft(node, animateFromPoint)
 	{
 		return new Promise((resolve) => {
+			if (Utils.prefersReducedMotion())
+			{
+				resolve();
+				return;
+			}
+
 			let {startX, startY} = animateFromPoint;
 			const topMenuNode = document.createElement('DIV');
 			topMenuNode.style = `position: absolute; z-index: 1000; top: ${startY + 25}px;`
@@ -935,6 +976,12 @@ export default class ItemsController extends DefaultController{
 	#animateTopItemFromLeft(node)
 	{
 		return new Promise((resolve) => {
+			if (Utils.prefersReducedMotion())
+			{
+				resolve();
+				return;
+			}
+
 			(new BX.easing({
 				duration: 700,
 				start: {left: node.offsetLeft, opacity: 1},

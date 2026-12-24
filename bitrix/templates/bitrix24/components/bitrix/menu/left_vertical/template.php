@@ -1,9 +1,13 @@
 <?php
 
 use Bitrix\Intranet\Integration\Templates\Air\AirTemplate;
+use Bitrix\Intranet\UI\LeftMenu\EntryLink;
+use Bitrix\Intranet\UI\LeftMenu\Menu;
+use Bitrix\Intranet\UI\LeftMenu\MenuItem\ItemUserFavorites;
 use Bitrix\Main\Config\Option;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\ModuleManager;
+use Bitrix\Main\UI\Extension;
 use Bitrix\UI\Counter\Counter;
 use Bitrix\UI\Counter\CounterSize;
 
@@ -16,7 +20,15 @@ CJSCore::Init([
 	'intranet.menu.analytics',
 	'ui.icon-set',
 	'ui.icon-set.outline',
+	'ui.system.skeleton',
+	'main.loader',
 ]);
+
+if (Extension::getConfig('intranet.invitation-popup') !== null)
+{
+	Extension::load('intranet.invitation-popup');
+}
+
 $isCompositeMode = defined("USE_HTML_STATIC_CACHE") ? true : false;
 $this->setFrameMode(true);
 
@@ -30,17 +42,31 @@ $arHiddenItemsCounters = array();
 $arAllItemsCounters = array();
 $mainPage = new \Bitrix\Intranet\Site\FirstPage\MainFirstPage();
 $siteUrl = htmlspecialcharsbx(SITE_DIR);
+$isMainPageEnabled = $mainPage->isEnabled();
+$isMainToolPickerEnabled = $arResult['IS_MAIN_TOOL_PICKER_ENABLED'] ?? false;
+$mainToolRenderRevision = hash('sha256', \Bitrix\Main\Web\Json::encode([
+	'isMainToolPickerEnabled' => $isMainToolPickerEnabled,
+	'siteId' => SITE_ID,
+	'userId' => (int)\Bitrix\Intranet\CurrentUser::get()->getId(),
+	'effective' => $arResult['MAIN_TOOL_EFFECTIVE_STATE'] ?? null,
+	'presetId' => $isMainToolPickerEnabled ? $arResult['CURRENT_PRESET_ID'] : null,
+	'isMainPageEnabled' => $isMainToolPickerEnabled ? $isMainPageEnabled : null,
+]));
 $showAiAssistantWidget = ModuleManager::isModuleInstalled('aiassistant')
 	&& Option::get('aiassistant', 'marta_registration_enabled') === 'Y'
 ;
 ?>
 
-<div class="menu-items-block menu-items-view-mode <?= $showAiAssistantWidget ? '--with-ai' : '' ?>" id="menu-items-block">
+<nav tabindex="-1" aria-label="<?=Loc::getMessage('MENU_NAV_ARIA_LABEL_2')?>" class="menu-items-block menu-items-view-mode <?= $showAiAssistantWidget ? '--with-ai' : '' ?>" id="menu-items-block" data-main-tool-render-revision="<?= $mainToolRenderRevision ?>">
 	<div class="menu-items-header">
 		<div class="menu-items-header__menu-swticher">
-			<div class="menu-switcher">
-				<span class="menu-switcher__icon"></span>
-			</div>
+			<button type="button"
+				class="menu-switcher"
+				aria-label="<?=Loc::getMessage(Menu::isCollapsed() ? 'MENU_EXPAND' : 'MENU_COLLAPSE')?>"
+				aria-expanded="<?= Menu::isCollapsed() ? 'false' : 'true'?>"
+			>
+				<span class="menu-switcher__icon" aria-hidden="true"></span>
+			</button>
 		</div>
 		<a href="<?= $siteUrl ?>" class="menu-items-header__logo">
 			<span class="menu-items-header__logo-text"><?=Loc::getMessage('MENU_HEADER_LOGO_TEXT')?></span>
@@ -55,7 +81,7 @@ $showAiAssistantWidget = ModuleManager::isModuleInstalled('aiassistant')
 		{
 			if ($status === "hide")
 			{
-				?><div class="menu-item-favorites-more" id="left-menu-hidden-items-block"><?
+				?><div class="menu-item-favorites-more" id="left-menu-hidden-items-block" inert><?
 					?><ul class="menu-items-fav-more-block" id="left-menu-hidden-items-list"><?
 						?><li class="menu-item-separator" id="left-menu-hidden-separator">
 							<span class="menu-item-sepor-text-line"></span><?
@@ -66,7 +92,7 @@ $showAiAssistantWidget = ModuleManager::isModuleInstalled('aiassistant')
 			else
 			{
 				?><ul class="menu-items"><?
-					?><li class="menu-items-empty-li" id="left-menu-empty-item"></li><?
+					?><li class="menu-items-empty-li" id="left-menu-empty-item" aria-hidden="true"></li><?
 			}
 
 			if (isset($arResult["ITEMS"][$status]) && is_array($arResult["ITEMS"][$status]))
@@ -81,6 +107,7 @@ $showAiAssistantWidget = ModuleManager::isModuleInstalled('aiassistant')
 
 					$counterId = "";
 					$counter = 0;
+					$counterValues = [];
 					if (array_key_exists("counter_id", $item["PARAMS"]) && $item["PARAMS"]["counter_id"] <> '')
 					{
 						switch ($item['PARAMS']['counter_id'])
@@ -94,10 +121,32 @@ $showAiAssistantWidget = ModuleManager::isModuleInstalled('aiassistant')
 
 						$counter = array_key_exists($counterId, $arResult["COUNTERS"]) ? $arResult["COUNTERS"][$counterId] : 0;
 					}
+					foreach ($item['PARAMS']['aggregate_counter_ids'] ?? [] as $aggregateCounterId)
+					{
+						if ($aggregateCounterId === 'live-feed')
+						{
+							$aggregateCounterId = \CUserCounter::LIVEFEED_CODE;
+						}
+						$counterValues[$aggregateCounterId] = $arResult['COUNTERS'][$aggregateCounterId] ?? 0;
+					}
+					if ($counterValues !== [])
+					{
+						$counter = array_sum($counterValues);
+					}
 
 					if ($counterId)
 					{
-						if ($counter > 0)
+						if ($counterValues !== [])
+						{
+							foreach ($counterValues as $aggregateCounterId => $aggregateCounterValue)
+							{
+								if ($aggregateCounterValue > 0)
+								{
+									$arAllItemsCounters[$aggregateCounterId] = $aggregateCounterValue;
+								}
+							}
+						}
+						elseif ($counter > 0)
 						{
 							$arAllItemsCounters[$counterId] = $counter;
 						}
@@ -139,12 +188,16 @@ $showAiAssistantWidget = ModuleManager::isModuleInstalled('aiassistant')
 						$curLink = "";
 					}
 
-					if ($curLink === $GLOBALS['APPLICATION']->getCurPage(false))
+					if (
+						$curLink === $GLOBALS['APPLICATION']->getCurPage(false)
+						&& ($item['PARAMS'][ItemUserFavorites::PARAM_IS_NEW_PROJECT_SECTION] ?? 'N') !== 'Y'
+					)
 					{
 						\Bitrix\UI\Toolbar\Facade\Toolbar::deleteFavoriteStar();
 					}
 
 					$itemId = $item["PARAMS"]["menu_item_id"];
+					$customClasses = [];
 					$isCustomItem = preg_match("/^[0-9]+$/", $itemId) === 1;
 					$isCustomSection =
 						isset($item['PARAMS']['is_custom_section'])
@@ -156,6 +209,21 @@ $showAiAssistantWidget = ModuleManager::isModuleInstalled('aiassistant')
 					if (!$isCustomItem)
 					{
 						$itemClass .= " " . str_replace("_", "-", $itemId);
+					}
+					if (isset($item['PARAMS']['class']) && is_string($item['PARAMS']['class']))
+					{
+						foreach (preg_split('/\s+/', trim($item['PARAMS']['class'])) as $className)
+						{
+							$className = preg_replace('/[^a-zA-Z0-9_-]/', '', $className);
+							if ($className !== '')
+							{
+								$customClasses[] = $className;
+							}
+						}
+						if (!empty($customClasses))
+						{
+							$itemClass .= ' ' . implode(' ', $customClasses);
+						}
 					}
 
 					if ($isCompositeMode === false && $counter > 0 && $counterId <> '')
@@ -172,7 +240,10 @@ $showAiAssistantWidget = ModuleManager::isModuleInstalled('aiassistant')
 					{
 						$itemClass .= " menu-item-group";
 					}
-					elseif (!in_array($item["ITEM_TYPE"], ['default', 'main']) || $isCustomItem || $isCustomSection)
+					elseif (
+						(!in_array($item["ITEM_TYPE"], ['default', 'main']) || $isCustomItem || $isCustomSection)
+						&& empty($customClasses)
+					)
 					{
 						$itemClass .= " menu-item-no-icon-state";
 					}
@@ -191,14 +262,20 @@ $showAiAssistantWidget = ModuleManager::isModuleInstalled('aiassistant')
 					?><li id="bx_left_menu_<?=$itemId?>"
 						data-status="<?=$status?>"
 						data-id="<?=$item["PARAMS"]["menu_item_id"]?>"
+						<? if ($item['ITEM_TYPE'] === 'standard'):?>
+							data-testid="<?=htmlspecialcharsbx('intranet-left-menu-favorite-' . $item['ID'])?>"
+						<?endif ?>
 						data-role="<?= isset($item['IS_GROUP']) && $item['IS_GROUP'] === 'Y' ? 'group' : 'item' ?>"
 						<? if (isset($item['IS_GROUP']) && $item['IS_GROUP'] === 'Y'):?>
 							data-collapse-mode="<?=$item['PARAMS']['collapse_mode']?>"
 						<?endif ?>
 						data-storage="<?= $item['PARAMS']['storage'] ?? '' ?>"
 						data-counter-id="<?=$counterId?>"
+						<?php if ($counterValues !== []): ?>
+							data-counter-values="<?=htmlspecialcharsbx(\Bitrix\Main\Web\Json::encode($counterValues))?>"
+						<?php endif ?>
 						data-link="<?=htmlspecialcharsbx($curLink)?>"
-						data-all-links="<?=$addLinks?>"
+						data-all-links="<?=htmlspecialcharsbx($addLinks)?>"
 						data-type="<?=$item["ITEM_TYPE"]?>"
 						data-delete-perm="<?=$item["DELETE_PERM"]?>"
 						<? if (isset($item["PARAMS"]["is_application"])):?>
@@ -207,6 +284,10 @@ $showAiAssistantWidget = ModuleManager::isModuleInstalled('aiassistant')
 						<? if (isset($item["PARAMS"]["top_menu_id"])):?>
 							data-top-menu-id="<?=$item["PARAMS"]["top_menu_id"]?>"
 						<?endif ?>
+						<?php if ($item['PARAMS']['is_collaboration_menu'] ?? false): ?>
+							data-collaboration-menu="Y"
+							data-collaboration-entry-url="<?= htmlspecialcharsbx($item['PARAMS']['collaboration_entry_url']) ?>"
+						<?php endif ?>
 						data-new-page="<?=(isset($item["OPEN_IN_NEW_PAGE"]) && $item["OPEN_IN_NEW_PAGE"] === "Y" ? "Y" : "N")?>"
 						<? if (array_key_exists("can_be_first_item", $item["PARAMS"]) && !$item["PARAMS"]["can_be_first_item"]) :?>
 						data-disable-first-item="Y"
@@ -215,34 +296,67 @@ $showAiAssistantWidget = ModuleManager::isModuleInstalled('aiassistant')
 					><? if ($item['ITEM_TYPE'] !== 'main'):
 						?><span
 							class="menu-favorites-btn menu-favorites-draggable"
+							aria-hidden="true"
 						><?
 							?><span class="menu-fav-draggable-icon"></span>
 						</span><?endif;
 
+						$itemText = htmlspecialcharsbx(htmlspecialcharsback($item["TEXT"]));
+						$isGroup = isset($item['IS_GROUP']) && $item['IS_GROUP'] === 'Y';
+						$counterInt = (int)$counter;
+						$itemAriaLabel = ($counterId !== '' && !$isCompositeMode && $counterInt > 0)
+							? Loc::getMessagePlural('MENU_ITEM_ARIA', $counterInt, ['#ITEM#' => $itemText, '#COUNT#' => $counterInt])
+							: $itemText;
+
 						if (isset($item["PARAMS"]["sub_link"])):
-							?><a href="<?=htmlspecialcharsbx($item["PARAMS"]["sub_link"])?>" class="menu-item-plus">
-								<span class="menu-item-plus-icon"></span>
+							?><a tabindex="-1" aria-hidden="true" href="<?=htmlspecialcharsbx($item["PARAMS"]["sub_link"])?>" class="menu-item-plus" aria-label="<?=Loc::getMessage('MENU_ADD_SUB_ITEM_ARIA', [
+								'#TOPIC#' => $itemText,
+						])?>">
+								<span class="menu-item-plus-icon" aria-hidden="true"></span>
 							</a><?
 						elseif (isset($item["PARAMS"]["sub_link_onclick"])):
-							?><a href="javascript:void(0)" class="menu-item-plus"
-								 onclick="<?=htmlspecialcharsbx($item["PARAMS"]["sub_link_onclick"])?>">
+							?><button type="button" class="menu-item-plus" tabindex="-1" aria-hidden="true"
+								aria-label="<?=Loc::getMessage('MENU_ADD_SUB_ITEM_ARIA', [
+									'#TOPIC#' => $itemText,
+								])?>"
+								onclick="<?=htmlspecialcharsbx($item["PARAMS"]["sub_link_onclick"])?>">
 								<span class="menu-item-plus-icon"></span>
-							</a><?
-						endif
+							</button><?
+						endif;
+
+						if ($item['ID'] === 'menu_vibecode')
+						{
+							Extension::load('vibecodeconnector.open-platform');
+						}
+
+						if ($isGroup):
+						?><button type="button"
+							class="menu-item-link"
+							aria-label="<?=$itemAriaLabel?>"
+							aria-expanded="<?=($item['PARAMS']['collapse_mode'] === 'collapsed') ? 'false' : 'true'?>"
+						><?
+						else:
 						?><a
 							class="menu-item-link"
-							href="<?=(isset($item["PARAMS"]["onclick"])) ? "javascript:void(0)" : htmlspecialcharsbx($curLink)?>"
+							href="<?=(isset($item["PARAMS"]["onclick"])) ? "javascript:void(0)" : htmlspecialcharsbx(EntryLink::build($curLink, $item["PARAMS"]))?>"
+							aria-label="<?=$itemAriaLabel?>"
 							<?if (isset($item["OPEN_IN_NEW_PAGE"]) && ($item["OPEN_IN_NEW_PAGE"] === "Y")):?>
 								target="_blank"
+								rel="noopener"
 								data-slider-ignore-autobinding="true"
+							<?elseif (($item["PARAMS"][ItemUserFavorites::PARAM_BIND_SLIDER] ?? '') === 'N'):?>
+								data-slider-ignore-autobinding="true"
+							<?elseif (($item["PARAMS"][ItemUserFavorites::PARAM_BIND_SLIDER] ?? '') === 'Y'):?>
+								data-slider-bind="Y"
 							<?endif?>
 							onclick="<?if (isset($item["PARAMS"]["onclick"])):?>
 								<?=htmlspecialcharsbx($item["PARAMS"]["onclick"])?>
-							<?endif?>">
-							<span class="menu-item-icon-box"><span class="menu-item-icon"></span></span><?
-							?><span class="menu-item-link-text <? echo isset($item["PARAMS"]["is_beta"]) ? ' menu-item-link-beta' : ''?>" data-role="item-text">
-							<?= htmlspecialcharsbx(htmlspecialcharsback($item["TEXT"])) ?>
-							</span><?
+							<?elseif ($item['ID'] === 'menu_vibecode'):?>
+								BX.Vibecodeconnector.openPlatform(event);
+							<?endif?>"><?
+						endif;
+							?><span class="menu-item-icon-box"><span class="menu-item-icon ui-icon-set__scope" aria-hidden="true"></span></span><?
+							?><span class="menu-item-link-text <? echo isset($item["PARAMS"]["is_beta"]) ? ' menu-item-link-beta' : ''?>" data-role="item-text"><?=$itemText?></span><?
 							if (isset($item["PARAMS"]["is_beta"]))
 							{
 								?><span class="menu-item-beta">beta</span><?
@@ -272,19 +386,27 @@ $showAiAssistantWidget = ModuleManager::isModuleInstalled('aiassistant')
 								</span>
 							<?
 							}
-							if (isset($item['IS_GROUP']) && $item['IS_GROUP'] === 'Y'):?>
-								<span class="menu-item-link-arrow">
+							if ($isGroup):?>
+								<span class="menu-item-link-arrow" aria-hidden="true">
 									<span class="ui-icon-set --chevron-down-l"></span>
 								</span>
 							<?endif ?>
-						</a><?
+						<?php if ($isGroup): ?>
+						</button><?
+						else:
+						?></a><?
+						endif;
 						$editBtnHideClass = "";
-						if ($item["PARAMS"]["menu_item_id"] === "menu_all_groups" && $arResult["GROUP_COUNT"] > 0):
+						if (
+							$item["PARAMS"]["menu_item_id"] === "menu_all_groups"
+							&& $item["PARAMS"]["class"] !== "menu-all-projects"
+							&& $arResult["GROUP_COUNT"] > 0
+						):
 							$editBtnHideClass = " menu-fav-editable-btn-hide";
-							?><span class="menu-item-show-link" id="menu-all-groups-link"><?=Loc::getMessage("MENU_SHOW")?></span><?
+							?><button type="button" class="menu-item-show-link" id="menu-all-groups-link"><?=Loc::getMessage("MENU_SHOW")?></button><?
 						endif;
 						if ($item['ITEM_TYPE'] !== 'main' || $arResult['IS_ADMIN']):
-						?><span data-role="item-edit-control" class="menu-fav-editable-btn menu-favorites-btn<?=$editBtnHideClass?>"><?
+						?><span data-role="item-edit-control" class="menu-fav-editable-btn menu-favorites-btn<?=$editBtnHideClass?>" aria-hidden="true" tabindex="-1"><?
 							?><span class="menu-favorites-btn-icon"></span><?
 						?></span><?php endif;
 					?></li><?
@@ -306,7 +428,7 @@ $showAiAssistantWidget = ModuleManager::isModuleInstalled('aiassistant')
 
 			if ($status === "hide")
 			{
-						?><li class="menu-items-hidden-empty-li" id="left-menu-hidden-empty-item"></li><?
+						?><li class="menu-items-hidden-empty-li" id="left-menu-hidden-empty-item" aria-hidden="true"></li><?
 					?></ul><?
 				?></div><?
 			}
@@ -319,13 +441,21 @@ $showAiAssistantWidget = ModuleManager::isModuleInstalled('aiassistant')
 		}
 		?>
 	</div>
+		<?php
+		$moreButtonText = Loc::getMessage('MENU_MORE_ITEMS_EXPAND');
+		$moreButtonAriaLabel = (!$isCompositeMode && $sumHiddenCounters > 0)
+			? Loc::getMessagePlural('MENU_ITEM_ARIA', $sumHiddenCounters, ['#ITEM#' => $moreButtonText, '#COUNT#' => $sumHiddenCounters])
+			: $moreButtonText;
+	?>
 		<button class="menu-item-block menu-expand --footer <?php if (empty($arResult["ITEMS"]["hide"])):?> menu-favorites-more-btn-hidden<?php endif?>"
 			data-role="expand-menu-item"
 			data-storage=""
+			aria-expanded="false"
+			aria-label="<?=htmlspecialcharsbx($moreButtonAriaLabel)?>"
 		>
 			<span class="menu-item-link">
 					<span class="menu-item-icon-box" style="">
-						<span class="menu-item-icon"></span>
+						<span class="menu-item-icon ui-icon-set__scope" aria-hidden="true"></span>
 					</span>
 				<span class="menu-item-link-text" id="menu-more-btn-text" data-role="item-text" style=""><?=Loc::getMessage("MENU_MORE_ITEMS_EXPAND")?></span>
 				<?php if ($isCompositeMode || $sumHiddenCounters <= 0): ?>
@@ -367,16 +497,16 @@ $showAiAssistantWidget = ModuleManager::isModuleInstalled('aiassistant')
 					<?=Loc::getMessage("MENU_EDIT_READY_FULL_MSGVER_1")?>
 				</button>
 			</div>
-			<?php if ($arResult['CURRENT_PRESET_ID'] !== 'collab'): ?>
+			<?php if ($arResult['SHOW_SETTINGS_BUTTON']): ?>
 			<button class="menu-item-block menu-settings --footer"
 				data-role="menu-settings-item"
 				data-storage=""
 			>
 				<span class="menu-item-link" style="">
 					<span class="menu-item-icon-box" style="">
-						<span class="menu-item-icon"></span>
+						<span class="menu-item-icon ui-icon-set__scope" aria-hidden="true"></span>
 					</span>
-					<span class="menu-item-link-text" id="menu-more-btn-text" data-role="item-text" style=""><?=Loc::getMessage("LEFT_MENU_SETTINGS")?></span>
+					<span class="menu-item-link-text" id="menu-settings-btn-text" data-role="item-text" style=""><?=Loc::getMessage("LEFT_MENU_SETTINGS")?></span>
 				</span>
 			</button>
 			<?php endif; ?>
@@ -385,31 +515,24 @@ $showAiAssistantWidget = ModuleManager::isModuleInstalled('aiassistant')
 			<?php endif; ?>
 		</div>
 	</div>
-</div>
-
-<?php if ($showAiAssistantWidget): ?>
-	<div class="menu-items-ai-assistant-stub menu-items-block__scope">
-		<?php
-			$APPLICATION->includeComponent("bitrix:aiassistant.widget", ".default", [], $this);
-		?>
-	</div>
-<?php endif; ?>
+</nav>
+<div class="left-menu-popup-wrapper" id="left-menu-preset-popup" style="display: none"></div>
 
 <div class="menu-items-stub menu-items-block__scope"></div>
 <?
-include($_SERVER["DOCUMENT_ROOT"] . $this->GetFolder() . "/menu_popup.php");
 
 $arJSParams = array(
 	"ajaxPath" => $this->GetFolder() . "/ajax.php",
 	"isAdmin" => $arResult["IS_ADMIN"],
 	"isExtranet" => $arResult["IS_EXTRANET"] ? "Y" : "N",
 	"isExtranetInstalled" => ModuleManager::isModuleInstalled('extranet') ? "Y" : "N",
-	"isCollapsedMode" => \Bitrix\Intranet\UI\LeftMenu\Menu::isCollapsed(),
+	"isCollapsedMode" => Menu::isCollapsed(),
 	"isCustomPresetAvailable" => $arResult["IS_CUSTOM_PRESET_AVAILABLE"] ? "Y" : "N",
 	"customPresetExists" => !empty($arResult["CUSTOM_PRESET_EXISTS"]) ? "Y" : "N",
 	'availablePresetTools' => $arResult['PRESET_TOOLS_AVAILABILITY'],
+	'isMainToolPickerEnabled' => $isMainToolPickerEnabled,
 	'settingsPath' => $arResult['SETTINGS_PATH'],
-	'isMainPageEnabled' => $mainPage->isEnabled() ? 'Y' : 'N',
+	'isMainPageEnabled' => $isMainPageEnabled ? 'Y' : 'N',
 	'inviteDialogLink' => CModule::IncludeModule("bitrix24") && CBitrix24::isInvitingUsersAllowed()
 		? CIntranetInviteDialog::GetInviteDialogLink([
 			'analyticsLabel' => [
@@ -420,6 +543,7 @@ $arJSParams = array(
 	'showLicenseButton' => $arResult['SHOW_LICENSE_BUTTON'] ?? false,
 	'licenseButtonPath' => $arResult['B24_LICENSE_PATH'] ?? '',
 	'isMessengerEmbedded' => AirTemplate::isMessengerEmbedded() ? 'Y' : 'N',
+	'currentPresetId' => $arResult['CURRENT_PRESET_ID'],
 );
 ?>
 
@@ -462,6 +586,11 @@ BX.message({
 	MENU_CANCEL: '<?=GetMessageJS("MENU_CANCEL")?>',
 	MENU_DELETE: '<?=GetMessageJS("MENU_DELETE")?>',
 	MENU_ERROR_OCCURRED: '<?=GetMessageJS("MENU_ERROR_OCCURRED")?>',
+	MENU_MAIN_TOOL_PICKER_ERROR: '<?=GetMessageJS("MENU_MAIN_TOOL_PICKER_ERROR")?>',
+	MENU_MAIN_TOOL_PICKER_FORCED: '<?=GetMessageJS("MENU_MAIN_TOOL_PICKER_FORCED")?>',
+	MENU_MAIN_TOOL_PICKER_ACCESS_DENIED: '<?=GetMessageJS("MENU_MAIN_TOOL_PICKER_ACCESS_DENIED")?>',
+	MENU_MAIN_TOOL_PICKER_UNAVAILABLE: '<?=GetMessageJS("MENU_MAIN_TOOL_PICKER_UNAVAILABLE")?>',
+	MENU_MAIN_TOOL_PICKER_CLOSE: '<?=GetMessageJS("MENU_MAIN_TOOL_PICKER_CLOSE")?>',
 	MENU_ITEM_WAS_ADDED_TO_LEFT: '<?=GetMessageJS("MENU_ITEM_WAS_ADDED_TO_LEFT")?>',
 	MENU_ITEM_WAS_DELETED_FROM_LEFT: '<?=GetMessageJS("MENU_ITEM_WAS_DELETED_FROM_LEFT")?>',
 	MENU_ITEM_WAS_ADDED_TO_ALL: '<?=GetMessageJS("MENU_ITEM_WAS_ADDED_TO_ALL")?>',
@@ -503,39 +632,123 @@ BX.message({
 	MENU_MY_WORKGROUPS: '<?=GetMessageJS("MENU_MY_WORKGROUPS")?>',
 	MENU_MY_WORKGROUPS_EXTRANET: '<?=GetMessageJS("MENU_MY_WORKGROUPS_EXTRANET")?>',
 	MENU_MY_WORKGROUPS_FAVORITES: '<?=GetMessageJS("MENU_MY_WORKGROUPS_FAVORITES")?>',
+	MENU_ITEM_ARIA_PLURAL_0: '<?=GetMessageJS("MENU_ITEM_ARIA_PLURAL_0")?>',
+	MENU_ITEM_ARIA_PLURAL_1: '<?=GetMessageJS("MENU_ITEM_ARIA_PLURAL_1")?>',
+	MENU_TOGGLE_FAVORITE_ARIA: '<?=GetMessageJS("MENU_TOGGLE_FAVORITE_ARIA")?>',
 	mainpage_settings_path: '<?= (new Bitrix\Intranet\Site\FirstPage\MainFirstPage())->getSettingsPath() ?>',
 	MENU_LICENSE_ALL: '<?=GetMessageJS("MENU_LICENSE_ALL")?>',
 });
 BX.Intranet.LeftMenu = new BX.Intranet.Menu(<?=CUtil::PhpToJSObject($arJSParams)?>);
-<?
 
-if ($arResult["SHOW_PRESET_POPUP"] === true)
-{
-?>
-	BX.ready(() => {
-		setTimeout(() => {
-			BX.Intranet.LeftMenu.showGlobalPreset();
-		}, 0);
-	});
-<?
-	if (isset($arResult["SHOW_IMPORT_CONFIGURATION"]))
-	{
-	?>
-BX.addCustomEvent(BX.Intranet.LeftMenu, 'BX.Intranet.LeftMenu::onPresetIsPostponed', function() {
+<?php if (isset($arResult["SHOW_IMPORT_CONFIGURATION"])):?>
 	BX.SidePanel.Instance.open('<?=\CUtil::JSEscape($arResult["URL_IMPORT_CONFIGURATION"])?>');
-});<?
-	}
-}
-elseif (isset($arResult["SHOW_IMPORT_CONFIGURATION"]))
-{
-?>BX.SidePanel.Instance.open('<?=\CUtil::JSEscape($arResult["URL_IMPORT_CONFIGURATION"])?>');<?
-}
-?>
+<?php endif;?>
 </script>
 <?php
 $frame = $this->createFrame()->begin('');
 $counters = $isCompositeMode ? \CUtil::PhpToJSObject($arAllItemsCounters) : '{}';
 ?>
-	<script>BX.Intranet.LeftMenu.updateCounters(<?=$counters?>);</script>
+	<script>
+		BX.Intranet.LeftMenu.updateCounters(<?=$counters?>);
+		BX.ready(async () => {
+			const menu = document.getElementById('menu-items-block');
+			const renderedRevision = menu?.dataset.mainToolRenderRevision;
+			const serverRevision = <?= CUtil::PhpToJSObject($mainToolRenderRevision) ?>;
+			const isEnabled = <?= CUtil::PhpToJSObject($isMainToolPickerEnabled) ?>;
+			BX.Intranet.LeftMenu.setMainToolPickerEnabled?.(isEnabled);
+			if (!menu || (!renderedRevision && !isEnabled))
+			{
+				return;
+			}
+
+			const guardKey = 'intranet.mainTool.cacheReload';
+			const clearPersistentReloadGuard = () => {
+				try
+				{
+					if (sessionStorage.getItem(guardKey) === serverRevision)
+					{
+						sessionStorage.removeItem(guardKey);
+					}
+				}
+				catch
+				{}
+
+				try
+				{
+					if (
+						history.state?.[guardKey] === serverRevision
+						&& Object.getPrototypeOf(history.state) === Object.prototype
+					)
+					{
+						const state = { ...history.state };
+						delete state[guardKey];
+						history.replaceState(state, '');
+					}
+				}
+				catch
+				{}
+			};
+
+			if (renderedRevision === serverRevision)
+			{
+				delete menu.dataset.mainToolCacheReload;
+				clearPersistentReloadGuard();
+				return;
+			}
+
+			if (menu.dataset.mainToolCacheReload === serverRevision)
+			{
+				return;
+			}
+			menu.dataset.mainToolCacheReload = serverRevision;
+
+			let canReload = false;
+			try
+			{
+				if (sessionStorage.getItem(guardKey) === serverRevision)
+				{
+					return;
+				}
+				sessionStorage.setItem(guardKey, serverRevision);
+				canReload = sessionStorage.getItem(guardKey) === serverRevision;
+			}
+			catch
+			{
+				try
+				{
+					const state = history.state;
+					if (state?.[guardKey] === serverRevision)
+					{
+						return;
+					}
+					if (state === null || Object.getPrototypeOf(state) === Object.prototype)
+					{
+						history.replaceState({ ...state, [guardKey]: serverRevision }, '');
+						canReload = history.state?.[guardKey] === serverRevision;
+					}
+				}
+				catch
+				{
+					canReload = false;
+				}
+			}
+
+			try
+			{
+				await BX.ajax.runAction('intranet.leftmenu.clearCache', {
+					data: {},
+				});
+				if (canReload)
+				{
+					window.location.reload();
+				}
+			}
+			catch (error)
+			{
+				clearPersistentReloadGuard();
+				console.error('Unable to refresh the left menu cache', error);
+			}
+		});
+	</script>
 <?
 $frame->end();

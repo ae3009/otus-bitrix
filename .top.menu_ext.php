@@ -11,6 +11,8 @@ if (SITE_TEMPLATE_ID !== "bitrix24")
 
 use Bitrix\Intranet\Binding\Marketplace;
 use Bitrix\Intranet\Integration\Socialnetwork\Collab\CollabProviderData;
+use Bitrix\Intranet\Internal\Integration\AiAssistant\RemoteMcp;
+use Bitrix\Intranet\Internal\Integration\Ui\CopilotService;
 use Bitrix\Intranet\Site\Sections\AutomationSection;
 use \Bitrix\Landing\Rights;
 use Bitrix\Main\Loader;
@@ -19,6 +21,7 @@ use Bitrix\Main\ModuleManager;
 use Bitrix\Catalog\Access\AccessController;
 use Bitrix\Catalog\Access\ActionDictionary;
 use Bitrix\Intranet\Settings\Tools\ToolsManager;
+use Bitrix\StaffTrack\Public\Provider\Delivery\DeliveriesMenuItemProvider;
 global $APPLICATION;
 
 IncludeModuleLangFile($_SERVER["DOCUMENT_ROOT"]."/bitrix/modules/intranet/public/.top.menu_ext.php");
@@ -62,6 +65,11 @@ $isNewLiveFeedCounterAvailable = (
 	&& \Bitrix\Socialnetwork\Internals\LiveFeed\Counter\CounterController::isEnabled((int)$userId)
 );
 
+$isNewProjectsOn = (
+	class_exists(\Bitrix\Socialnetwork\V2\Feature::class)
+	&& \Bitrix\Socialnetwork\V2\Feature::isNewProjectsOn()
+);
+
 $arMenuB24 = array(
 	array(
 		GetMessage("TOP_MENU_LIVE_FEED3"),
@@ -96,7 +104,7 @@ if ($GLOBALS["USER"]->IsAuthorized() && Loader::includeModule("socialnetwork"))
 	if ($allowedFeatures["tasks"])
 	{
 		$arMenuB24[] = [
-			GetMessage("TOP_MENU_TASKS"),
+			$isNewProjectsOn ? GetMessage("TOP_MENU_TASKS_NEW") : GetMessage("TOP_MENU_TASKS"),
 			SITE_DIR . "tasks/menu/",
 			[],
 			[
@@ -172,7 +180,7 @@ if ($GLOBALS["USER"]->IsAuthorized() && Loader::includeModule("socialnetwork"))
 		if ($diskEnabled === "Y" && \Bitrix\Main\Config\Option::get('disk', 'documents_enabled', 'N') === 'Y')
 		{
 			$arMenuB24[] = array(
-				GetMessage("MENU_DISK_DOCUMENTS_MSGVER_1"),
+				GetMessage("TOP_MENU_DISK_DOCUMENTS"),
 				SITE_DIR."company/personal/user/".$userId."/disk/documents/",
 				[],
 				array(
@@ -233,6 +241,18 @@ else
 	];
 }
 
+if (
+	Loader::includeModule('stafftrack')
+	&& class_exists(DeliveriesMenuItemProvider::class)
+)
+{
+	$deliveriesMenuItem = (new DeliveriesMenuItemProvider())->getMenuItem((int)$userId);
+	if (!empty($deliveriesMenuItem))
+	{
+		$arMenuB24[] = $deliveriesMenuItem;
+	}
+}
+
 if (Loader::includeModule('booking'))
 {
 	$counterId = 'booking_total';
@@ -251,6 +271,33 @@ if (Loader::includeModule('booking'))
 			"top_menu_id" => "top_menu_id_booking",
 		],
 		""
+	];
+}
+
+$canReadNoteBase =
+	Loader::includeModule('note')
+	&& class_exists('\Bitrix\Note\Public\Service\AccessService')
+	&& \Bitrix\Note\Public\Service\AccessService::canAccess()
+;
+
+if (
+	$canReadNoteBase
+	&& ToolsManager::getInstance()->checkAvailabilityByMenuId('menu_note_base')
+)
+{
+	$arMenuB24[] = [
+		GetMessage('TOP_MENU_NOTE_BASE'),
+		SITE_DIR . 'note/',
+		[],
+		[
+			'real_link' => getLeftMenuItemLink(
+				'menu_note_base',
+				SITE_DIR . 'note/'
+			),
+			'menu_item_id' => 'menu_note_base',
+			'top_menu_id' => 'top_menu_note_base',
+		],
+		'',
 	];
 }
 
@@ -353,6 +400,26 @@ if (CModule::IncludeModule('im'))
 	];
 }
 
+if
+(
+	CopilotService::shouldShowInLeftMenu()
+	&& ToolsManager::getInstance()->checkAvailabilityByToolId('copilot')
+)
+{
+	$arMenuB24[] = [
+		CopilotService::getAgentName(),
+		'/online/?IM_COPILOT',
+		[
+			'/desktop_app/?IM_COPILOT',
+		],
+		[
+			'menu_item_id' => 'menu_im_copilot',
+			'can_be_first_item' => false,
+		],
+		'',
+	];
+}
+
 if (
 	ToolsManager::getInstance()->checkAvailabilityByToolId('collab')
 	&& (new CollabProviderData())->isAvailable()
@@ -367,6 +434,35 @@ if (
 			'can_be_first_item' => false
 		],
 		'CBXFeatures::IsFeatureEnabled("WebMessenger")',
+	];
+}
+
+if (Loader::includeModule('call') && \Bitrix\Call\Settings::isSyncPresetEnabled())
+{
+	$syncItemParams = [
+		'menu_item_id' => 'menu_sync',
+		'can_be_first_item' => false,
+	];
+
+	// Checked apart from the condition above: were it folded in, a portal whose call module lags behind
+	// would lose the menu item itself instead of the number on it. The starting number is not declared
+	// alongside: this menu reads it out of the portal counters by this very code, see
+	// templates/bitrix24/components/bitrix/menu/left_vertical/result_modifier.php.
+	if (
+		class_exists(\Bitrix\Call\Integration\Intranet\SyncMenuCounter::class)
+		&& method_exists(\Bitrix\Call\Integration\Intranet\SyncMenuCounter::class, 'isAvailable')
+		&& \Bitrix\Call\Integration\Intranet\SyncMenuCounter::isAvailable()
+	)
+	{
+		$syncItemParams['counter_id'] = \Bitrix\Call\Integration\Intranet\SyncMenuCounter::getCounterId();
+	}
+
+	$arMenuB24[] = [
+		Loc::getMessage('TOP_MENU_SYNC'),
+		SITE_DIR . 'sync/',
+		[],
+		$syncItemParams,
+		'',
 	];
 }
 
@@ -484,9 +580,20 @@ if (Loader::includeModule("socialnetwork"))
 {
 	$canCreateGroup = \Bitrix\Socialnetwork\Helper\Workgroup::canCreate();
 
+	if ($isNewProjectsOn)
+	{
+		$projectSubLink = "javascript: BX.Messenger.Public.openChatCreation('collab');";
+	}
+	else
+	{
+		$projectSubLink = SITE_DIR . "company/personal/user/" . $userId . "/groups/create/";
+	}
+
+	$groupsMessageKey = ($isNewProjectsOn ? 'TOP_MENU_PROJECTS' : 'TOP_MENU_GROUPS');
+
 	$groupPath = SITE_DIR."workgroups/";
 	$arMenuB24[] = [
-		GetMessage("TOP_MENU_GROUPS"),
+		GetMessage($groupsMessageKey),
 		$groupPath,
 		[],
 		[
@@ -494,28 +601,13 @@ if (Loader::includeModule("socialnetwork"))
 				"sonetgroups_panel_menu",
 				$groupPath
 			),
+			"class" => $isNewProjectsOn ? "menu-all-projects" : "",
 			"menu_item_id"=>"menu_all_groups",
 			"top_menu_id" => "sonetgroups_panel_menu",
 			// todo oh 'counter_id' => 'workgroups',
-		] + ($canCreateGroup ? ["sub_link" => SITE_DIR."company/personal/user/".$userId."/groups/create/"] : []),
+		] + ($canCreateGroup ? ["sub_link" => $projectSubLink] : []),
 		"CBXFeatures::IsFeatureEnabled('Workgroups')"
 	];
-
-	$isSpacesAvailable = \Bitrix\Socialnetwork\Space\Service::isAvailable(true);
-	if ($isSpacesAvailable)
-	{
-		// todo add index.php and remove workgroups item from menu
-		$arMenuB24[] = [
-			GetMessage('TOP_MENU_SPACES'),
-			'/spaces/',
-			[],
-			[
-				'menu_item_id' => 'menu_all_spaces',
-				'counter_id' => 'spaces',
-			],
-			''
-		];
-	}
 }
 
 $arMenuB24[] = [
@@ -570,7 +662,7 @@ if (Loader::includeModule('intranet') && AutomationSection::isAvailable())
 
 if (
 	Loader::includeModule('bizproc')
-	&& \Bitrix\Main\Config\Option::get('bizproc', 'feature_ai_agents', 'N') === 'Y'
+	&& \Bitrix\Main\Config\Feature::isEnabled(\Bitrix\Bizproc\Public\Feature\AiAgent\AiAgentSectionFlag::class)
 )
 {
 	$arMenuB24[] = [
@@ -675,6 +767,47 @@ $arMenuB24[] = [
 	],
 	"IsModuleInstalled('rest')",
 ];
+
+if (Loader::includeModule('intranet') && (new RemoteMcp())->isLeftMenuItemAvailable())
+{
+	$arMenuB24[] = [
+		GetMessage('TOP_MENU_MCP_INTEGRATIONS'),
+		SITE_DIR . 'mcp/',
+		[SITE_DIR . 'mcp/'],
+		[
+			'menu_item_id' => 'menu_mcp_integrations',
+		],
+		'',
+	];
+}
+
+if (Loader::includeModule('performan'))
+{
+	$arMenuB24[] = [
+		GetMessage('TOP_MENU_PERFORMAN_MANAGEMENT'),
+		'/performan/',
+		[
+			'/performan/',
+		],
+		[
+			'menu_item_id' => 'menu_performan_management',
+			'class' => 'menu-performan-library',
+		],
+		'',
+	];
+
+	$arMenuB24[] = [
+		GetMessage('TOP_MENU_PERFORMAN_LIBRARY'),
+		'/performan/library/',
+		[
+			'/performan/library/',
+		],
+		[
+			'menu_item_id' => 'menu_performan_library',
+		],
+		'',
+	];
+}
 
 $manager = \Bitrix\Main\DI\ServiceLocator::getInstance()->get('intranet.customSection.manager');
 $manager->appendSuperLeftMenuSections($arMenuB24);

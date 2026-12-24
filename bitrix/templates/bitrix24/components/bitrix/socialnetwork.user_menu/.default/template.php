@@ -11,6 +11,7 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true)
 /** @global CUser $USER */
 /** @global CMain $APPLICATION */
 
+use Bitrix\Intranet\Internal\Integration\Socialnetwork\FeatureProvider;
 use Bitrix\Intranet\Settings\Tools\ToolsManager;
 use Bitrix\Main\Application;
 use Bitrix\Main\Loader;
@@ -56,6 +57,14 @@ if (
 
 $userId = (int)$arResult['User']['ID'];
 $isCurrentUserPage = ($userId === (int)$USER->GetID());
+$currentUser = new \Bitrix\Intranet\Entity\User(
+	id: (int)$USER->GetID(),
+	externalAuthId: $USER->GetParam('EXTERNAL_AUTH_ID') ?: null,
+);
+$isImGuestMenu = (
+	$currentUser->isImGuest()
+	|| \Bitrix\Intranet\Entity\User::initByArray($arResult['User'])->isImGuest()
+);
 
 $this->addExternalCss(SITE_TEMPLATE_PATH . "/src/css/standalone/profile-menu.css");
 
@@ -106,6 +115,17 @@ if (!$isCurrentUserPage)
 }
 
 $items = array_merge($items, $profileItem);
+
+if ($isImGuestMenu)
+{
+	$arResult['CanView'] = [];
+
+	if (is_array($arResult['CurrentUserPerms']['Operations'] ?? null))
+	{
+		$arResult['CurrentUserPerms']['Operations']['timeman'] = false;
+		$arResult['CurrentUserPerms']['Operations']['viewgroups'] = false;
+	}
+}
 
 if (
 	is_array($arResult["CanView"])
@@ -351,6 +371,8 @@ if (
 	&& ToolsManager::getInstance()->checkAvailabilityByToolId('workgroups')
 )
 {
+	$isNewProjectsOn = (new FeatureProvider())->isNewProjectsAvailable();
+
 	$uri = new Uri($arResult["Urls"]['groups']);
 	$uri->addParams(array("IFRAME" => "Y"));
 	$redirect = $uri->getUri();
@@ -359,7 +381,7 @@ if (
 		array
 		(
 			"ID" => "groups",
-			"TEXT" => GetMessage("SONET_UM_GROUPS"),
+			"TEXT" => GetMessage("SONET_UM_GROUPS" . ($isNewProjectsOn ? '_V2' : '')),
 			"ON_CLICK" => "BX.SidePanel.Instance.open('".$arResult["Urls"]['groups']."', { width: 1000 })"
 		)
 	));

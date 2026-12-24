@@ -9,25 +9,47 @@
 			EXPIRED: 30000,
 			START: 30000
 		},
+		viewportContent = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover',
 		SITE_ID = BX.message('SITE_ID'),
 		_worktime_timeman = function(h, m, s) {
 			m = m+'';
 			s = s+'';
 			return '<span>' + h + '</span>:<span>' + ("00".substring(0, 2 - m.length) + m) + '</span>:<span>' + ("00".substring(0, 2 - s.length) + s) + '</span>';
 		},
+		_normalizeViewport = function() {
+			var viewport = document.querySelector('meta[name="viewport"]');
+			if (!viewport)
+			{
+				viewport = document.createElement('meta');
+				viewport.setAttribute('name', 'viewport');
+				viewport.setAttribute('id', 'bx_mobile_viewport');
+				document.head.appendChild(viewport);
+			}
+			viewport.setAttribute('content', viewportContent);
+		},
+		_resetViewportScroll = function() {
+			_normalizeViewport();
+			window.setTimeout(function() {
+				window.scrollTo(0, 0);
+			}, 0);
+		},
 		_initPage = function(menuItems){
 			var title = BX.message('PAGE_TITLE');
 			if (BX.type.isNotEmptyString(title))
 			{
+				var topBarTitle = window.BXMobileApp.UI.Page.TopBar.title;
+				if (topBarTitle.params)
+					topBarTitle.params.showContextIcon = BX.type.isArray(menuItems) && menuItems.length > 0;
+
 				if (BX.type.isArray(menuItems) && menuItems.length > 0)
 				{
 					var menu = new window.BXMobileApp.UI.Menu({
 						items: menuItems
 					});
-					window.BXMobileApp.UI.Page.TopBar.title.setCallback(BX.delegate(menu.show, menu));
+					topBarTitle.setCallback(BX.delegate(menu.show, menu));
 				}
-				window.BXMobileApp.UI.Page.TopBar.title.setText(title);
-				window.BXMobileApp.UI.Page.TopBar.title.show();
+				topBarTitle.setText(title);
+				topBarTitle.show();
 			}
 		},
 		initTimestamp = (function () {
@@ -187,6 +209,7 @@
 		})(),
 		location = null;
 	BX.ready(function(){
+		_resetViewportScroll();
 		window.app.pullDown({
 			enable:   true,
 			pulltext: BX.message('PULLDOWN_PULL'),
@@ -263,7 +286,6 @@
 				this.formats = formats;
 
 				BX.onCustomEvent("onMobileTimeManInit", [this.id]);
-				BXMobileApp.onCustomEvent('OnTimemanOpenDay', {}, true);
 
 				BX.ready(BX.proxy(function(){this.init(DATA);}, this));
 
@@ -299,6 +321,7 @@
 					this.collectNodes();
 					this.bind();
 					this.check(true);
+					_resetViewportScroll();
 					this.inited = true;
 					this.collectGeoData = false;
 					if (BX.type.isPlainObject(DATA))
@@ -452,6 +475,8 @@
 						return false;
 					}
 					window["app"].onCustomEvent("onMobileTimeManDayHasBeenChanged", [this.id, action, data]);
+					BXMobileApp.onCustomEvent('OnTimemanDayHasBeenChanged', { id: this.id, action: action, data: data }, true);
+
 					return this.checkData(data, action);
 				},
 				checkData : function(data, action) {
@@ -461,6 +486,7 @@
 					}
 					this.DATA = data;
 					this.check(true);
+					_resetViewportScroll();
 					return true;
 				},
 				onUpdate : function(id, action, data) {
@@ -495,6 +521,7 @@
 		timeManager = (function(){
 			var d = function(node, DATA, formats) {
 				d.superclass.constructor.apply(this, arguments);
+				BXMobileApp.onCustomEvent('OnTimemanOpenDay', {}, true);
 			};
 			BX.extend(d, baseObj);
 			d.prototype.buttons = {
@@ -572,6 +599,7 @@
 							name: BX.message("TM_MENU_START1"),
 							icon: 'play',
 							action: BX.proxy(function() {
+								BXMobileApp.onCustomEvent('OnTimemanClickStartCustomTime', {}, true);
 								this.showStartForm("extended");
 								_initPage(this.getMenu(status, false));
 							}, this)
@@ -607,6 +635,7 @@
 								name: BX.message("TM_MENU_STOP1"),
 								icon: 'flag',
 								action: BX.proxy(function(){
+									BXMobileApp.onCustomEvent('OnTimemanClickFinishCustomTime', {}, true);
 									this.showStopForm("extended");
 									_initPage(this.getMenu(status, false));
 								}, this)
@@ -833,6 +862,7 @@
 				return BX.PreventDefault(e);
 			};
 			d.prototype.edit = function() {
+				BXMobileApp.onCustomEvent('OnTimemanEditDay', {}, true);
 				window.BXMobileApp.PageManager.loadPageModal({
 					url: BX.message("SITE_DIR") + "mobile/timeman/index.php?edit=Y",
 					bx24ModernStyle : true,
@@ -840,6 +870,7 @@
 				});
 			};
 			d.prototype.report = function() {
+				BXMobileApp.onCustomEvent('onTimemanWorkDoneSave', {}, true);
 				window.BXMobileApp.PageManager.loadPageModal({
 					url: BX.message("SITE_DIR") + "mobile/timeman/index.php?report=Y",
 					bx24ModernStyle : true,

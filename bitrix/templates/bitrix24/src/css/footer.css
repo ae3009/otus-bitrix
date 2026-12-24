@@ -1,9 +1,8 @@
 .air-footer {
-	padding-top: 24px;
-	padding-bottom: 24px;
 	display: flex;
 	flex-direction: row;
 	align-items: center;
+	flex-wrap: wrap;
 	color: var(--ui-color-base-4);
 	font-size: var(--ui-font-size-sm);
 	line-height: var(--ui-font-line-height-2xs);
@@ -51,6 +50,11 @@
 
 .air-footer-button:active {
 	background-color: color-mix(in srgb, var(--ui-color-design-outline-bg) 100%, var(--ui-color-bg-state-click-default-hex) var(--ui-color-bg-state-click-default-opacity));
+}
+
+.air-footer-button:focus-visible {
+	outline: var(--ui-focus-outline-width) solid var(--ui-color-focus-outline);
+	outline-offset: var(--ui-focus-outline-offset);
 }
 
 .air-footer-button-logo {

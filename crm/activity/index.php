@@ -22,11 +22,13 @@ if (CModule::IncludeModule("crm"))
 			'index' => 'index.php',
 			'list' => '',
 			'widget' => 'widget/',
+			'details' => 'details/#activity_id#/',
 		),
 		"VARIABLE_ALIASES" => Array(
 			"index" => Array(),
 			"list" => Array(),
 			"widget" => Array(),
+			"details" => Array(),
 		)
 	),
 	false
