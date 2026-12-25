@@ -9,3 +9,6 @@
 /upload/
 /vendor/
 /homeworks/
+
+# Рабочие логи исключений
+/local/logs/exceptions.log*
