@@ -131,7 +131,7 @@
 }
 
 .bx-vote-answer-bg {
-	border-image: url(images/vote-item-result.png) fill  4 stretch;
+	border-image: url(images/vote-item-result.webp) fill  4 stretch;
 	border-width: 2px;
 	box-sizing: border-box;
 	left: 0;
@@ -143,7 +143,7 @@
 }
 
 .bx-vote-answer-bar {
-	border-image: url(images/vote-item-result-blue.png) fill  4 stretch;
+	border-image: url(images/vote-item-result-blue.webp) fill  4 stretch;
 	border-width: 2px;
 	box-sizing: border-box;
 	height: 100%;

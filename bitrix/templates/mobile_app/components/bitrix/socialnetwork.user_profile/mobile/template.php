@@ -60,7 +60,7 @@ if (CModule::IncludeModule('im'))
 		menu: [
 			{
 				name: BX.message("USER_LF"),
-				image: "/bitrix/templates/mobile_app/images/lenta/menu/blog.png",
+				image: "/bitrix/templates/mobile_app/images/lenta/menu/blog.webp",
 				action: function () {
 
 					app.loadPageBlank({

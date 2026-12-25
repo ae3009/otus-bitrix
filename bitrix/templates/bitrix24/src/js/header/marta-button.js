@@ -54,7 +54,23 @@ export class HeaderMartaButton
 				click: (event) => {
 					event.preventDefault();
 					event.stopPropagation();
-					button.click();
+					const previousSource = button.getAttribute('data-mini-chat-open-source');
+					button.setAttribute('data-mini-chat-open-source', 'widget_top_right');
+					try
+					{
+						button.click();
+					}
+					finally
+					{
+						if (previousSource === null)
+						{
+							button.removeAttribute('data-mini-chat-open-source');
+						}
+						else
+						{
+							button.setAttribute('data-mini-chat-open-source', previousSource);
+						}
+					}
 				},
 				mouseenter: () => {
 					button.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));

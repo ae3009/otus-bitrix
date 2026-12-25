@@ -9,7 +9,7 @@
 	height: 355px;
 	background-color: #404f5d;
 	background-size: 226px 419px;
-	background-image: url(images/sprite.png);
+	background-image: url(images/sprite.webp);
 	background-repeat: no-repeat;
 	background-position: center -68px;
 	position: relative;
@@ -94,7 +94,7 @@
 	top: 6px;
 	left: 50%;
 	margin-left: -9px;
-	background-image: url(images/sprite.png);
+	background-image: url(images/sprite.webp);
 	background-repeat: no-repeat;
 	background-size: 226px 419px;
 }

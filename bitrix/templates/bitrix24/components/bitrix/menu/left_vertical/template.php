@@ -352,7 +352,7 @@ $showAiAssistantWidget = ModuleManager::isModuleInstalled('aiassistant')
 							onclick="<?if (isset($item["PARAMS"]["onclick"])):?>
 								<?=htmlspecialcharsbx($item["PARAMS"]["onclick"])?>
 							<?elseif ($item['ID'] === 'menu_vibecode'):?>
-								BX.Vibecodeconnector.openPlatform(event);
+								(BX.Vibecodeconnector.openPlatformWithTariffCheck ?? BX.Vibecodeconnector.openPlatform)(event);
 							<?endif?>"><?
 						endif;
 							?><span class="menu-item-icon-box"><span class="menu-item-icon ui-icon-set__scope" aria-hidden="true"></span></span><?

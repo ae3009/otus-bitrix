@@ -12,6 +12,7 @@ if (SITE_TEMPLATE_ID !== "bitrix24")
 use Bitrix\Intranet\Binding\Marketplace;
 use Bitrix\Intranet\Integration\Socialnetwork\Collab\CollabProviderData;
 use Bitrix\Intranet\Internal\Integration\AiAssistant\RemoteMcp;
+use Bitrix\Intranet\Internal\Integration\Disk\FilesTerminology;
 use Bitrix\Intranet\Internal\Integration\Ui\CopilotService;
 use Bitrix\Intranet\Site\Sections\AutomationSection;
 use \Bitrix\Landing\Rights;
@@ -161,9 +162,10 @@ if ($GLOBALS["USER"]->IsAuthorized() && Loader::includeModule("socialnetwork"))
 				SITE_DIR."company/personal/user/".$userId."/disk/path/" :
 				SITE_DIR."company/personal/user/".$userId."/files/lib/"
 		;
+		$diskTitle = Loader::includeModule('intranet') ? FilesTerminology::getSectionTitle() : null;
 
 		$arMenuB24[] = array(
-			GetMessage("TOP_MENU_DISK"),
+			$diskTitle ?? GetMessage("TOP_MENU_DISK"),
 			$diskPath,
 			array(
 				SITE_DIR . "docs/",
@@ -402,7 +404,7 @@ if (CModule::IncludeModule('im'))
 
 if
 (
-	CopilotService::shouldShowInLeftMenu()
+	CopilotService::shouldShowInLeftMenuForCurrentUser()
 	&& ToolsManager::getInstance()->checkAvailabilityByToolId('copilot')
 )
 {

@@ -10,7 +10,7 @@ use Bitrix\Main\Web\Uri;
 if (empty($arResult['WORKFLOW_ID'])):?>
 <p style="color:red"><?=GetMessage('BPWLFC_WORKFLOW_NOT_FOUND')?></p>
 <?else:
-$defaultAvatar = '/bitrix/templates/mobile_app/images/bizproc/bp-default-icon.jpg';
+$defaultAvatar = '/bitrix/templates/mobile_app/images/bizproc/bp-default-icon.webp';
 ?>
 <div class="bp-short-process">
 	<?if ($arResult['STATE_TITLE']):?>
@@ -31,9 +31,9 @@ $defaultAvatar = '/bitrix/templates/mobile_app/images/bizproc/bp-default-icon.jp
 						?>
 						<img src="<?= htmlspecialcharsbx(Uri::urnEncode($startedPhoto)) ?>" border="0"/>
 					<?elseif (!empty($arResult['DOCUMENT_ID']) && in_array($arResult['DOCUMENT_ID'][0], array('crm', 'disk', 'lists', 'tasks'))):?>
-					<img src="/bitrix/templates/mobile_app/images/bizproc/bp-<?=$arResult['DOCUMENT_ID'][0]?>-icon.png"  border="0"/>
+					<img src="/bitrix/templates/mobile_app/images/bizproc/bp-<?=$arResult['DOCUMENT_ID'][0]?>-icon.webp"  border="0"/>
 					<?else:?>
-					<img src="/bitrix/templates/mobile_app/images/bizproc/bp-other-icon.png" border="0"/>
+					<img src="/bitrix/templates/mobile_app/images/bizproc/bp-other-icon.webp" border="0"/>
 					<?endif;?>
 				</span>
 			</a>

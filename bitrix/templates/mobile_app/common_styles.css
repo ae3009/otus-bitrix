@@ -93,7 +93,7 @@ a {
 }
 
 .avatar {
-    background: url(images/avatar.png) no-repeat center;
+    background: url(images/avatar.webp) no-repeat center;
     background-size: cover;
     float: left;
     height: 32.5px;
@@ -118,13 +118,13 @@ a {
 }
 
 .avatar-info {
-    background-image: url(images/info-userpic-58x58.png);
+    background-image: url(images/info-userpic-58x58.webp);
     background-repeat: no-repeat;
     background-position: center;
 }
 
 .avatar-rss {
-    background-image: url(images/rss-userpic-58x58.png);
+    background-image: url(images/rss-userpic-58x58.webp);
     background-repeat: no-repeat;
     background-position: center;
 }
@@ -329,7 +329,7 @@ a {
     }
 }
 
-/*.lenta-item-new{-webkit-border-image:url(images/yellow_block_shadow.png) 6 stretch}*/
+/*.lenta-item-new{-webkit-border-image:url(images/yellow_block_shadow.webp) 6 stretch}*/
 .post-item-top {
     padding: 15px 17.5px 8px 17.5px;
     position: relative
@@ -740,7 +740,7 @@ a {
 }
 
 .post-item-description-red:before {
-    background: url(images/lenta/item-description.png) no-repeat 1px -12px;
+    background: url(images/lenta/item-description.webp) no-repeat 1px -12px;
     background-size: auto 18px;
     content: '';
     position: absolute;
@@ -762,7 +762,7 @@ a {
 }
 
 .post-item-description-green:before {
-    background: url(images/lenta/item-description.png) no-repeat 0 0;
+    background: url(images/lenta/item-description.webp) no-repeat 0 0;
     background-size: auto 18px;
     content: '';
     position: absolute;
@@ -2171,7 +2171,7 @@ a {
 }
 
 .post-item-attached-file {
-    background: url(images/lenta/lf_attached_file_icon.png) no-repeat left 0;
+    background: url(images/lenta/lf_attached_file_icon.webp) no-repeat left 0;
     background-size: 15px 18px;
     font-size: 12px;
     margin-top: 8px;
@@ -2713,14 +2713,14 @@ div.blog-post-code table.blogcode {
 div.blog-post-quote table.blogquote {
     border-color: var(--bg-separator-secondary);
     color: var(--base2);
-    background: transparent url(images/lenta/lf_quote_grey.png) no-repeat 10px 13px;
+    background: transparent url(images/lenta/lf_quote_grey.webp) no-repeat 10px 13px;
     background-size: 12px
 }
 
 .post-comment-text div.blog-post-quote table.blogquote {
     border-color: var(--bg-separator-primary);
     color: var(--base3);
-    background: transparent url(images/lenta/lf_quote_blue.png) no-repeat 10px 12px;
+    background: transparent url(images/lenta/lf_quote_blue.webp) no-repeat 10px 12px;
     background-size: 12px
 }
 
@@ -3535,7 +3535,7 @@ table.forum-spoiler th {
 }
 
 .post-comments-load-btn-active {
-    border-image: url(images/comments-reload-push-btn.png) fill 4 stretch;
+    border-image: url(images/comments-reload-push-btn.webp) fill 4 stretch;
     border-width: 2px;
 }
 
@@ -3556,7 +3556,7 @@ table.forum-spoiler th {
 }
 
 .post-comment-preview-undelivered {
-    background: url(images/lenta/undelivered-message-icon.png) no-repeat;
+    background: url(images/lenta/undelivered-message-icon.webp) no-repeat;
     background-size: 18px;
     width: 18px;
     height: 18px;
@@ -3678,7 +3678,7 @@ table.forum-spoiler th {
 }
 
 .notif-avatar {
-    background: url(images/notification-block/avatar.png) no-repeat center;
+    background: url(images/notification-block/avatar.webp) no-repeat center;
     background-size: 38px 38px
 }
 
@@ -3756,7 +3756,7 @@ table.forum-spoiler th {
     width: 100%;
     color: var(--base3);
     text-align: center;
-    background: url(images/notification-block/notif-empty-v2.png) no-repeat top center;
+    background: url(images/notification-block/notif-empty-v2.webp) no-repeat top center;
     background-size: 112px 112px
 }
 
@@ -4277,7 +4277,7 @@ table.forum-spoiler th {
 }
 
 .newpost-button-mention:before {
-    background: url(images/newpost/gui.png) no-repeat 0 -102px;
+    background: url(images/newpost/gui.webp) no-repeat 0 -102px;
     background-size: 65px 150px;
     content: "";
     height: 20px;
@@ -4288,7 +4288,7 @@ table.forum-spoiler th {
 }
 
 .newpost-button-file:after {
-    background: url(images/newpost/newpost-border.png) no-repeat 0 0;
+    background: url(images/newpost/newpost-border.webp) no-repeat 0 0;
     background-size: 2px 31px;
     content: "";
     height: 31px;
@@ -4301,7 +4301,7 @@ table.forum-spoiler th {
 }
 
 .newpost-but-file {
-    background: url(images/newpost/newpost-button-pressed.png) no-repeat 500px 500px;
+    background: url(images/newpost/newpost-button-pressed.webp) no-repeat 500px 500px;
     border: transparent solid;
     display: inline-block;
     height: 22px;
@@ -4316,7 +4316,7 @@ table.forum-spoiler th {
 }
 
 .newpost-but-file-image:after {
-    background: url(images/newpost/gui.png) no-repeat -1px -52px;
+    background: url(images/newpost/gui.webp) no-repeat -1px -52px;
     background-size: 65px 150px;
     content: "";
     height: 20px;
@@ -4335,7 +4335,7 @@ table.forum-spoiler th {
 }
 
 .newpost-but-file-file:after {
-    background: url(images/newpost/gui.png) no-repeat -1px -127px;
+    background: url(images/newpost/gui.webp) no-repeat -1px -127px;
     background-size: 65px 150px;
     content: "";
     height: 20px;
@@ -4348,15 +4348,15 @@ table.forum-spoiler th {
 }
 
 .newpost-button-press {
-    border-image: url(images/newpost/newpost-button-pressed.png) fill 14 14 18 14 stretch
+    border-image: url(images/newpost/newpost-button-pressed.webp) fill 14 14 18 14 stretch
 }
 
 .newpost-but-file-press-image {
-    border-image: url(images/newpost/newpost-button-pressed.png) fill 14 14 18 14 stretch
+    border-image: url(images/newpost/newpost-button-pressed.webp) fill 14 14 18 14 stretch
 }
 
 .newpost-but-file-press-file {
-    border-image: url(images/newpost/newpost-button-pressed.png) fill 14 14 18 14 stretch
+    border-image: url(images/newpost/newpost-button-pressed.webp) fill 14 14 18 14 stretch
 }
 
 /*=====================================================NEW POST===============================================================================*/
@@ -4382,7 +4382,7 @@ table.forum-spoiler th {
     float: left;
     width: 16px;
     height: 9px;
-    background: url('images/lenta/grat-arrow.png') no-repeat;
+    background: url('images/lenta/grat-arrow.webp') no-repeat;
     margin-top: 9px;
     margin-right: 16px;
 }
@@ -4600,7 +4600,7 @@ table.forum-spoiler th {
 }
 
 .file-card-block {
-    border-image: url(images/tasks/task-block-border.png) fill 8 4 10 stretch;
+    border-image: url(images/tasks/task-block-border.webp) fill 8 4 10 stretch;
     border-width: 4px 2px 5px;
     color: var(--base2);
     font-size: 12px;
@@ -4630,7 +4630,7 @@ table.forum-spoiler th {
 }
 
 .file-card-informers {
-    border-image: url(images/files/files-card-footer.png) fill 6 4 4 stretch;
+    border-image: url(images/files/files-card-footer.webp) fill 6 4 4 stretch;
     border-width: 3px 2px 2px;
     margin: -6px 0 13px;
     height: 32px;
@@ -4638,7 +4638,7 @@ table.forum-spoiler th {
 }
 
 .file-card-review-btn {
-    border-image: url(images/files/files-card-review-btn.png) fill 6 4 4 stretch;
+    border-image: url(images/files/files-card-review-btn.webp) fill 6 4 4 stretch;
     border-width: 3px 2px 2px;
     color: var(--base2);
     font-size: 12px;
@@ -4740,7 +4740,7 @@ html.android, .android body {
 .calendar-event-time {
     font-size: 14px;
     padding-left: 20px;
-    background: url(images/im-page/im-info-icon.png) no-repeat center left;
+    background: url(images/im-page/im-info-icon.webp) no-repeat center left;
 
 }
 
@@ -4809,17 +4809,17 @@ html.android, .android body {
 }
 
 .cle-confirmed {
-    background: url(images/calendar/confirmed.png) no-repeat left center;
+    background: url(images/calendar/confirmed.webp) no-repeat left center;
     background-size: 13px
 }
 
 .cle-not-confirmed {
-    background: url(images/calendar/not-confirmed.png) no-repeat left center;
+    background: url(images/calendar/not-confirmed.webp) no-repeat left center;
     background-size: 15px
 }
 
 .cle-refused {
-    background: url(images/calendar/refused.png) no-repeat left center;
+    background: url(images/calendar/refused.webp) no-repeat left center;
     background-size: 13px
 }
 
@@ -4922,7 +4922,7 @@ html.android, .android body {
 }
 
 .calendar-addevent-row {
-    border-image: url(images/calendar/card-info-border.png) fill 2 stretch;
+    border-image: url(images/calendar/card-info-border.webp) fill 2 stretch;
     border-width: 1px 0 0;
     position: relative;
     box-sizing: border-box;
@@ -4995,7 +4995,7 @@ input.calendar-addevent-row-right {
 }
 
 .calendar-addevent-arrow {
-    background: url(images/calendar/sprite.png) no-repeat -21px -324px;
+    background: url(images/calendar/sprite.webp) no-repeat -21px -324px;
     background-size: 30px 750px;
     height: 14px;
     top: 50%;
@@ -5040,7 +5040,7 @@ input.calendar-addevent-row-right {
 }
 
 .calendar-addevent-participant-btn .cal-delete-minus {
-    background: url(images/calendar/sprite.png) no-repeat -3px -674px;
+    background: url(images/calendar/sprite.webp) no-repeat -3px -674px;
     background-size: 30px 750px;
     display: block;
     margin: 11px 0 0 7px;
@@ -5055,7 +5055,7 @@ input.calendar-addevent-row-right {
 }
 
 .calendar-addevent-participant-row-new .calendar-addevent-participant-btn i {
-    background: url(images/calendar/sprite.png) -3px -646px;
+    background: url(images/calendar/sprite.webp) -3px -646px;
     background-clip: border-box;
     background-origin: padding-box;
     background-size: 30px 750px;
@@ -5150,7 +5150,7 @@ input.calendar-addevent-row-right {
 }
 
 .cal-delete-right-btn {
-    border-image: url(images/delete-button.png) fill 10 stretch;
+    border-image: url(images/delete-button.webp) fill 10 stretch;
     border-width: 5px;
     height: 18px;
     color: var(--bg-content-primary);
@@ -5181,7 +5181,7 @@ input.calendar-addevent-row-right {
 }
 
 .cal-delete-btn {
-    background: url(images/delete-icon-wrap.png) 0 0 no-repeat;
+    background: url(images/delete-icon-wrap.webp) 0 0 no-repeat;
     background-size: 29px;
     height: 29px;
     float: left;
@@ -5245,14 +5245,14 @@ input.calendar-addevent-row-right {
 }
 
 .calendar-help-main-block {
-    border-image: url(images/calendar/block-border.png) fill 8 4 10 stretch;
+    border-image: url(images/calendar/block-border.webp) fill 8 4 10 stretch;
     border-width: 4px 2px 5px;
     margin-top: 11px;
     padding: 15px 10px 8px;
 }
 
 .calendar-help-main-block-aqua {
-    border-image: url(images/aqua-bg.png) fill 6 8 10 stretch;
+    border-image: url(images/aqua-bg.webp) fill 6 8 10 stretch;
     border-width: 3px 4px 5px;
     margin-top: 5px;
     margin-bottom: 15px;
@@ -5282,7 +5282,7 @@ input.calendar-addevent-row-right {
 }
 
 .calendar-help-row {
-    border-image: url(images/calendar/card-info-border.png) fill 2 stretch;
+    border-image: url(images/calendar/card-info-border.webp) fill 2 stretch;
     border-width: 1px 0 0;
     min-height: 31px;
     margin: 0 -2px;
@@ -5296,7 +5296,7 @@ input.calendar-addevent-row-right {
 }
 
 .calendar-help-arrow {
-    background: url(images/calendar/sprite.png) no-repeat -21px -324px;
+    background: url(images/calendar/sprite.webp) no-repeat -21px -324px;
     background-size: 30px 750px;
     height: 14px;
     top: 50%;
@@ -5350,7 +5350,7 @@ input.calendar-addevent-row-right {
 }
 
 .calendar-help-participant-block {
-    border-image: url(images/calendar/form-block-bg.png) fill 6 stretch;
+    border-image: url(images/calendar/form-block-bg.webp) fill 6 stretch;
     border-width: 3px;
     position: relative;
     padding: 15px 10px 5px;
@@ -5486,7 +5486,7 @@ a.calendar-event-text {
 
 .calendar-event-accept,
 .calendar-event-refuse {
-    border-image: url(images/calendar/calendar-event-accept-button.png) fill 10 10 16 stretch;
+    border-image: url(images/calendar/calendar-event-accept-button.webp) fill 10 10 16 stretch;
     border-width: 5px 5px 8px;
     color: var(--bg-content-primary);
     display: inline-block;
@@ -5505,18 +5505,18 @@ a.calendar-event-text {
 }
 
 .calendar-event-refuse {
-    border-image: url(images/calendar/calendar-event-refuse-button.png) fill 10 10 16 stretch;
+    border-image: url(images/calendar/calendar-event-refuse-button.webp) fill 10 10 16 stretch;
     color: var(--base2);
     text-shadow: 0 1px rgba(var(--bg-content-primary-rgb), 0.7);
 }
 
 .calendar-event-accept-active {
-    border-image: url(images/calendar/calendar-event-accept-button-pressed.png) fill 10 10 16 stretch;
+    border-image: url(images/calendar/calendar-event-accept-button-pressed.webp) fill 10 10 16 stretch;
     line-height: 25px;
 }
 
 .calendar-event-refuse-active {
-    border-image: url(images/calendar/calendar-event-refuse-button-pressed.png) fill 10 10 16 stretch;
+    border-image: url(images/calendar/calendar-event-refuse-button-pressed.webp) fill 10 10 16 stretch;
     color: var(--base0);
     line-height: 25px;
 }
@@ -5585,7 +5585,7 @@ a.calendar-event-text {
 
 .bp-short-process-finished:before {
     content: '';
-    background: url(images/bizproc/bp-sprite.png) no-repeat 0 -101px;
+    background: url(images/bizproc/bp-sprite.webp) no-repeat 0 -101px;
     position: absolute;
     top: 0;
     bottom: 0;
@@ -5696,7 +5696,7 @@ a.process-step-more {
     position: absolute;
     width: 18px;
     height: 12px;
-    background: url(images/bizproc/bp-sprite.png) no-repeat -27px -36px;
+    background: url(images/bizproc/bp-sprite.webp) no-repeat -27px -36px;
     left: 0;
     right: 0;
     bottom: 0;
@@ -5768,7 +5768,7 @@ a.process-step-more {
     margin: auto;
     width: 18px;
     height: 18px;
-    background: url(images/bizproc/bp-sprite.png) no-repeat -27px 0;
+    background: url(images/bizproc/bp-sprite.webp) no-repeat -27px 0;
 }
 
 .bp-status-cancel, .bp-status-ready {
@@ -5795,7 +5795,7 @@ a.process-step-more {
     margin: auto;
     width: 13px;
     height: 13px;
-    background: url(images/bizproc/bp-sprite.png) no-repeat -28px -79px;
+    background: url(images/bizproc/bp-sprite.webp) no-repeat -28px -79px;
 }
 
 .bp-status-ready:after {
@@ -6076,7 +6076,7 @@ a.process-step-more {
     content: '';
     position: absolute;
     border-radius: 50%;
-    background: url(images/bizproc/bp-status.png) no-repeat 0 0;
+    background: url(images/bizproc/bp-status.webp) no-repeat 0 0;
     right: -5px;
     bottom: -5px;
     width: 38%;
@@ -6085,11 +6085,11 @@ a.process-step-more {
 }
 
 .pb-popup-mobile .bp-post .bp-short-process-step.bp-short-process-step-ready:after {
-    background-image: url(images/bizproc/bp-status-ready.png);
+    background-image: url(images/bizproc/bp-status-ready.webp);
 }
 
 .pb-popup-mobile .bp-post .bp-short-process-step.bp-short-process-step-cancel:after {
-    background-image: url(images/bizproc/bp-status-cancel.png);
+    background-image: url(images/bizproc/bp-status-cancel.webp);
 }
 
 .pb-popup-mobile .bp-post a.process-step-more {
@@ -7116,7 +7116,7 @@ Legacy CRM styles
 .crm_block_container.blue_style {
     border-style: solid;
     border-width: 3px 3px 0;
-    border-image: url(images/crm/cont_bg.png) 6 fill repeat;
+    border-image: url(images/crm/cont_bg.webp) 6 fill repeat;
     margin-bottom: 0;
 }
 
@@ -7126,7 +7126,7 @@ Legacy CRM styles
 }
 
 .crm_block-aqua {
-    border-image: url(images/aqua-bg.png) fill 6 8 10 stretch;
+    border-image: url(images/aqua-bg.webp) fill 6 8 10 stretch;
     border-width: 3px 4px 5px;
     margin-top: 5px;
     margin-bottom: 15px;
@@ -7139,7 +7139,7 @@ Legacy CRM styles
 
 .crm_block_container.company .crm_block-aqua-container {
     padding-left: 25px;
-    background: url(images/crm/company.png) no-repeat 9px 0, linear-gradient(var(--bg-content-primary), rgba(var(--accent-soft-blue3-rgb), 0.28) 100%);
+    background: url(images/crm/company.webp) no-repeat 9px 0, linear-gradient(var(--bg-content-primary), rgba(var(--accent-soft-blue3-rgb), 0.28) 100%);
     background-size: 16px auto, auto;
 }
 
@@ -7157,7 +7157,7 @@ Legacy CRM styles
     height: 55px;
     padding: 3px;
     box-shadow: 0 0 3px 0 rgba(var(--base0-rgb), 0.33);
-    background: url(images/crm/no-avatar.png) no-repeat center;
+    background: url(images/crm/no-avatar.webp) no-repeat center;
     background-size: 100%;
 }
 
@@ -7167,7 +7167,7 @@ Legacy CRM styles
     height: 55px;
     padding: 3px;
     box-shadow: 0 0 3px 0 rgba(var(--base0-rgb), 0.33);
-    background: url(images/crm/no-avatar_comp.png) no-repeat center;
+    background: url(images/crm/no-avatar_comp.webp) no-repeat center;
     background-size: 100%;
 }
 
@@ -7243,7 +7243,7 @@ textarea.crm_input_text {
 }
 
 .crm_input_text.map {
-    background: url(images/crm/map_small.png) 95% center no-repeat;
+    background: url(images/crm/map_small.webp) 95% center no-repeat;
     background-size: 10px auto;
 }
 
@@ -7264,7 +7264,7 @@ textarea.crm_input_text {
     vertical-align: middle;
     border-style: solid;
     border-width: 4px 3px;
-    border-image: url(images/crm/button_blue.png) 8 6 fill stretch;
+    border-image: url(images/crm/button_blue.webp) 8 6 fill stretch;
 }
 
 .crm_tel_value {
@@ -7378,7 +7378,7 @@ textarea.crm_input_text {
     border-style: solid;
     border-width: 10px 6px;
     padding: 1px 5px;
-    border-image: url(images/crm/buttons.png) 20 12 fill stretch;
+    border-image: url(images/crm/buttons.webp) 20 12 fill stretch;
 }
 
 .lisb a:nth-child(2) {
@@ -7433,72 +7433,72 @@ textarea.crm_input_text {
 }
 
 .crm_buttons.email span {
-    background: url(images/crm/mail.png) center no-repeat;
+    background: url(images/crm/mail.webp) center no-repeat;
     background-size: auto 20px
 }
 
 .crm_buttons.sms span {
-    background: url(images/crm/sms.png) center no-repeat;
+    background: url(images/crm/sms.webp) center no-repeat;
     background-size: auto 20px
 }
 
 .crm_buttons.phone span {
-    background: url(images/crm/tel.png) center no-repeat;
+    background: url(images/crm/tel.webp) center no-repeat;
     background-size: auto 20px
 }
 
 .crm_buttons.ceck span {
-    background: url(images/crm/check.png) center no-repeat;
+    background: url(images/crm/check.webp) center no-repeat;
     background-size: auto 20px
 }
 
 .crm_buttons.pics span {
-    background: url(images/crm/pics.png) center no-repeat;
+    background: url(images/crm/pics.webp) center no-repeat;
     background-size: auto 20px
 }
 
 .crm_buttons.close span {
-    background: url(images/crm/close.png) center no-repeat;
+    background: url(images/crm/close.webp) center no-repeat;
     background-size: auto 20px
 }
 
 .crm_buttons.edit span {
-    background: url(images/crm/edit_icon.png) center no-repeat;
+    background: url(images/crm/edit_icon.webp) center no-repeat;
     background-size: auto 20px
 }
 
 .crm_buttons.folder span {
-    background: url(images/crm/folder.png) center no-repeat;
+    background: url(images/crm/folder.webp) center no-repeat;
     background-size: auto 20px
 }
 
 .crm_buttons.cont span {
-    background: url(images/crm/cont.png) center no-repeat;
+    background: url(images/crm/cont.webp) center no-repeat;
     background-size: auto 20px
 }
 
 .crm_buttons.email.disabled span {
-    background: url(images/crm/mail_disable.png) center no-repeat;
+    background: url(images/crm/mail_disable.webp) center no-repeat;
     background-size: auto 20px
 }
 
 .crm_buttons.sms.disabled span {
-    background: url(images/crm/sms_disable.png) center no-repeat;
+    background: url(images/crm/sms_disable.webp) center no-repeat;
     background-size: auto 20px
 }
 
 .crm_buttons.phone.disabled span {
-    background: url(images/crm/tel_disable.png) center no-repeat;
+    background: url(images/crm/tel_disable.webp) center no-repeat;
     background-size: auto 20px
 }
 
 .crm_buttons.ceck.disabled span {
-    background: url(images/crm/check_disable.png) center no-repeat;
+    background: url(images/crm/check_disable.webp) center no-repeat;
     background-size: auto 20px
 }
 
 .crm_buttons.cont.disabled span {
-    background: url(images/crm/cont_disable.png) center no-repeat;
+    background: url(images/crm/cont_disable.webp) center no-repeat;
     background-size: auto 20px
 }
 
@@ -7598,14 +7598,14 @@ textarea.crm_input_text {
     width: 20px;
     height: 25px;
     display: inline-block;
-    background: url(images/crm/map.png) no-repeat center;
+    background: url(images/crm/map.webp) no-repeat center;
     background-size: auto 25px;
     vertical-align: top;
     line-height: 25px;
 }
 
 .crm_buttons.maps.disabled span {
-    background: url(images/crm/map_disable.png) no-repeat center;
+    background: url(images/crm/map_disable.webp) no-repeat center;
     background-size: auto 25px
 }
 
@@ -7654,7 +7654,7 @@ textarea.crm_input_text {
     position: relative;
     bottom: -7px;
     left: -5px;
-    background: url(images/crm/cont.png) no-repeat center;
+    background: url(images/crm/cont.webp) no-repeat center;
     background-size: 20px auto;
 }
 
@@ -7665,7 +7665,7 @@ textarea.crm_input_text {
     position: relative;
     bottom: -7px;
     left: -5px;
-    background: url(images/crm/cant_one.png) no-repeat center;
+    background: url(images/crm/cant_one.webp) no-repeat center;
     background-size: 20px auto;
 }
 
@@ -7676,7 +7676,7 @@ textarea.crm_input_text {
     position: relative;
     bottom: -2px;
     left: -5px;
-    background: url(images/crm/filtr.png) no-repeat;
+    background: url(images/crm/filtr.webp) no-repeat;
     background-size: 13px 12px;
 }
 
@@ -7687,7 +7687,7 @@ textarea.crm_input_text {
     position: relative;
     bottom: -6px;
     left: -5px;
-    background: url(images/crm/tel.png) no-repeat;
+    background: url(images/crm/tel.webp) no-repeat;
     background-size: 20px auto;
 }
 
@@ -7698,7 +7698,7 @@ textarea.crm_input_text {
     position: relative;
     bottom: -4px;
     left: -5px;
-    background: url(images/crm/check.png) no-repeat;
+    background: url(images/crm/check.webp) no-repeat;
     background-size: 18px auto;
 }
 
@@ -7709,7 +7709,7 @@ textarea.crm_input_text {
     position: relative;
     bottom: -6px;
     left: -5px;
-    background: url(images/crm/mail.png) no-repeat;
+    background: url(images/crm/mail.webp) no-repeat;
     background-size: 20px auto;
 }
 
@@ -7720,7 +7720,7 @@ textarea.crm_input_text {
     position: relative;
     bottom: -4px;
     left: -5px;
-    background: url(images/crm/deals.png) no-repeat;
+    background: url(images/crm/deals.webp) no-repeat;
     background-size: 18px auto;
 }
 
@@ -7731,7 +7731,7 @@ textarea.crm_input_text {
     position: relative;
     bottom: -4px;
     left: -5px;
-    background: url(images/crm/raport.png) no-repeat;
+    background: url(images/crm/raport.webp) no-repeat;
     background-size: 15px auto;
 }
 
@@ -7742,7 +7742,7 @@ textarea.crm_input_text {
     position: relative;
     bottom: 1px;
     left: 5px;
-    background: url(images/crm/arrow_bottom.png) no-repeat;
+    background: url(images/crm/arrow_bottom.webp) no-repeat;
     background-size: 11px 7px;
 }
 
@@ -7754,7 +7754,7 @@ textarea.crm_input_text {
     width: 33px;
     height: 33px;
     display: inline-block;
-    background: url(images/crm/colminus.png) no-repeat center;
+    background: url(images/crm/colminus.webp) no-repeat center;
     background-size: 33px 33px;
     margin-right: 10px;
     line-height: 33px;
@@ -7765,7 +7765,7 @@ textarea.crm_input_text {
     width: 33px;
     height: 33px;
     display: inline-block;
-    background: url(images/crm/colplus.png) no-repeat center;
+    background: url(images/crm/colplus.webp) no-repeat center;
     background-size: 33px 33px;
     margin-left: 10px;
     line-height: 33px;
@@ -7809,7 +7809,7 @@ textarea.crm_input_text {
 
 .crm_list_tel.selected {
     border-top: none;
-    background: url(images/crm/bg_blue_noise.png);
+    background: url(images/crm/bg_blue_noise.webp);
     background-size: 32px 32px;
 }
 
@@ -7863,12 +7863,12 @@ textarea.crm_input_text {
 }
 
 .crm_arrow {
-    background: url(images/crm/arrow.png?2) no-repeat 97% center;
+    background: url(images/crm/arrow.webp?2) no-repeat 97% center;
     background-size: auto 12px;
 }
 
 .crm_arrow_new {
-	background: url(images/calendar/sprite.png) no-repeat -21px -322px;
+	background: url(images/calendar/sprite.webp) no-repeat -21px -322px;
 	background-size: 30px 750px;
 	height: 16px;
 	right: 25px;
@@ -7878,7 +7878,7 @@ textarea.crm_input_text {
 
 
 .crm_list_tel.selected .crm_contactlist_tel_info.crm_arrow {
-    background: url(images/crm/crm_v.png) no-repeat 97% center;
+    background: url(images/crm/crm_v.webp) no-repeat 97% center;
     background-size: 18px 14px;
 }
 
@@ -8166,7 +8166,7 @@ textarea.crm_input_text {
 }
 
 .crm_lupe {
-    background: url(images/crm/lupe.png) no-repeat center;
+    background: url(images/crm/lupe.webp) no-repeat center;
     background-size: 15px auto;
     width: 30px;
     height: 100%;
@@ -8207,7 +8207,7 @@ textarea.crm_input_text {
 }
 
 .crm_clear {
-    background: url(images/crm/clear.png) no-repeat center;
+    background: url(images/crm/clear.webp) no-repeat center;
     background-size: 19px;
     right: 96px;
     top: 11px;
@@ -8225,7 +8225,7 @@ textarea.crm_input_text {
 }
 
 .crm_item_del {
-    background: url(images/crm/item_del.png) no-repeat center;
+    background: url(images/crm/item_del.webp) no-repeat center;
     background-size: 10px auto;
     width: 20px;
     height: 20px;
@@ -8241,7 +8241,7 @@ textarea.crm_input_text {
     padding: 0 5px;
     text-shadow: 0 1px 0 var(--bg-content-primary);
     color: var(--base5) !important;
-    border-image: url(images/crm/buttons.png) 20 12 fill stretch;
+    border-image: url(images/crm/buttons.webp) 20 12 fill stretch;
     vertical-align: top;
 }
 
@@ -8568,7 +8568,7 @@ table.crm-list-stage-bar-table-small td.crm-list-stage-bar-part:last-child div.c
     min-height: 25px;
     display: block;
     padding-left: 20px;
-    background: url(images/crm/file.png) no-repeat center left;
+    background: url(images/crm/file.webp) no-repeat center left;
     background-size: 15px 18px;
     color: var(--accent-main-links);
     font-size: 12px;
@@ -8682,12 +8682,12 @@ a.crm_people_cont_aqua_two {
     display: inline-block;
     line-height: 29px;
     vertical-align: middle;
-    background: url(images/crm/checkbox.png) no-repeat center bottom;
+    background: url(images/crm/checkbox.webp) no-repeat center bottom;
     background-size: 29px;
 }
 
 .crm_selector_status.check .checkbox_emulator {
-    background: url(images/crm/checkbox.png) no-repeat center top;
+    background: url(images/crm/checkbox.webp) no-repeat center top;
     background-size: 29px;
 }
 
@@ -8768,7 +8768,7 @@ a.crm_people_cont_aqua_two {
 }
 
 .ml-avatar {
-    background: url(images/avatar.png?v2) no-repeat center;
+    background: url(images/avatar.webp?v2) no-repeat center;
     background-size: 38px 38px;
     border-radius: 50%;
     float: left;
@@ -8795,7 +8795,7 @@ a.crm_people_cont_aqua_two {
 }
 
 .ml-avatar i:after {
-    background: url(images/messages-list/ml-circle-border.png) no-repeat 0 0;
+    background: url(images/messages-list/ml-circle-border.webp) no-repeat 0 0;
     background-size: 13px;
     content: "";
     height: 13px;

@@ -75,8 +75,14 @@ if(!$strError)
 			if (CBlogPost::Delete($post_id))
 			{
 				BXClearCache(True, "/".SITE_ID."/blog/popular_posts/");
-				BXClearCache(true, "/blog/socnet_post/".$post_id."/");
-				BXClearCache(true, "/blog/socnet_post/gen/".$post_id."/");
+				BXClearCache(true, \Bitrix\Socialnetwork\ComponentHelper::getBlogPostCacheDir([
+					'TYPE' => 'post',
+					'POST_ID' => $post_id,
+				]));
+				BXClearCache(true, \Bitrix\Socialnetwork\ComponentHelper::getBlogPostCacheDir([
+					'TYPE' => 'post_general',
+					'POST_ID' => $post_id,
+				]));
 			}
 			else
 			{
@@ -381,7 +387,6 @@ if(!$strError)
 
 		if (!$strError)
 		{
-			BXClearCache(true, "/blog/comment/".$post_id."/");
 			$GLOBALS["DB"]->Query("UPDATE b_blog_image SET COMMENT_ID=".intval($commentId)." WHERE BLOG_ID=".intval($arBlogPost["BLOG_ID"])." AND POST_ID=".intval($post_id)." AND IS_COMMENT = 'Y' AND (COMMENT_ID = 0 OR COMMENT_ID is null) AND USER_ID=".intval($GLOBALS["USER"]->GetId())."", true);
 
 			if (
